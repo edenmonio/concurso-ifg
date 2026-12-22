@@ -669,6 +669,18 @@ function timerPause(){
  timerDisplay();
 }
 function timerSetMode(mode){
+ if(studyTimer.running){
+  timerUpdateFromClock();
+  if(studyTimer.running){
+   const elapsed=Math.floor((studyTimer.minutes*60-studyTimer.remaining)/60);
+   if(studyTimer.mode==="study"&&elapsed>0){
+    if(!confirm("Você já estudou "+formatStudyDuration(elapsed)+" neste ciclo. Deseja salvar esse tempo antes de trocar o modo?"))return;
+    timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;timerRecordStudy();
+   }else{
+    timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;
+   }
+  }
+ }
  const n=({study:90,short:15,long:30})[mode]||90;
  timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;
  studyTimer.mode=mode;studyTimer.minutes=n;studyTimer.remaining=n*60;timerDisplay();
