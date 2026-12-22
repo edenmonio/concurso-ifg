@@ -138,14 +138,16 @@ function buildDynamicPlan(){
   if(dow!==0&&dow!==6&&!holidays.has(iso))days.push(iso);
  }
  const slots=days.length*4, queue=topicQueue();
- const studySlots=Math.min(queue.length,slots);
+ const reserveSlots=Math.min(Math.floor(slots*.2),Math.max(0,slots-queue.length));
+ const studySlots=slots-reserveSlots;
+ const topicAt={};
+ queue.forEach((t,i)=>{const position=queue.length?Math.floor(i*studySlots/queue.length):0;topicAt[position]={kind:"topic",subject:t.subject,index:t.index,title:t.title,key:topicKey(t.subject,t.index)};});
  const plan=[];
- let q=0;
+ let slotIndex=0;
  days.forEach((date,di)=>{
-  for(let b=0;b<4;b++){
-   let task;
-   if(q<studySlots&&q<queue.length){const t=queue[q++];task={kind:"topic",subject:t.subject,index:t.index,title:t.title,key:topicKey(t.subject,t.index)};}
-   else{
+  for(let b=0;b<4;b++,slotIndex++){
+   let task=topicAt[slotIndex];
+   if(!task){
     const phase=di>=Math.max(0,days.length-5);
     task={kind:"review",subject:"rev",title:phase?(b===3?"Revisão final / simulado":"Revisão dirigida e questões"):"Revisão ativa, questões e correção de erros"};
    }
