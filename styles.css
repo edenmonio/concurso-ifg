@@ -510,3 +510,9 @@ body{
 .timer-mode-row{gap:7px}
 .timer-mode-row button{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:10px;line-height:1.2;padding:7px 10px;white-space:nowrap;flex:0 1 auto}
 @media(max-width:520px){.timer-mode-row{gap:5px}.timer-mode-row button{font-size:10px;padding:7px 8px}}
+
+/* Meta diária: duração em minutos e rótulo sempre separado */
+.daily-count{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:112px}
+.daily-count strong{display:block;font-size:20px;line-height:1.2;white-space:nowrap}
+.daily-count span{display:block;line-height:1.25}
+@media(max-width:650px){.daily-count{min-width:104px;padding:8px 10px}.daily-count strong{font-size:18px}}
