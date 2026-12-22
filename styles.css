@@ -55,3 +55,20 @@
 .finish-topic span{display:grid;gap:3px}
 .finish-topic strong{font-size:13px;color:#285e50}
 .finish-topic small{font-size:11px;color:#71818a}
+
+
+/* Plano e diário integrados */
+.topic-tracker{margin:0 0 12px 44px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fbfcfc}
+.topic-tracker>summary{font-size:11px;font-weight:750;color:var(--accent);cursor:pointer}
+.tracker-summary{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:10px;color:var(--muted)}
+.tracker-summary b{color:var(--ink)}
+.activity-form{border-top:1px solid var(--line);padding-top:10px;margin-top:5px}
+.activity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.activity-grid .field[hidden]{display:none}
+.activity-grid .field label{font-size:10px}
+.activity-grid .field input,.activity-grid .field select,.activity-grid .field textarea{font-size:11px;padding:8px}
+.activity-grid .field.full{grid-column:1/-1}
+.tracker-history{border-top:1px solid var(--line);margin-top:10px;padding-top:7px}
+.tracker-history p{font-size:10px;color:var(--muted);margin:5px 0}
+.topic-tracker .finish-topic{margin-top:10px}
+@media(max-width:650px){.topic-tracker{margin-left:0}.activity-grid{grid-template-columns:1fr}.activity-grid .field.full{grid-column:auto}}
