@@ -574,7 +574,7 @@ body{
  background:#fffafb;
  color:#a24d65;
  padding:6px 9px;
- font:700 11px/1.2 inherit;
+ font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;
  cursor:pointer;
 }
 #viewRoot .note-delete:hover{
