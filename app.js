@@ -101,11 +101,11 @@ const weekly = [
  ["Quinta",["Conhecimentos Específicos","Legislação","Conhecimentos Específicos","RLM"]],
  ["Sexta",["Conhecimentos Específicos","Português","Conhecimentos Específicos","Revisão semanal"]]
 ];
-const defaultData = {checks:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]};
+const defaultData = {checks:{},stages:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]};
 let data = loadData();
 let currentView = "overview";
 let selectedSubject = "all";
-function loadData(){try{const d=Object.assign({checks:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));d.notes=Array.isArray(d.notes)?d.notes:[];d.pdfs=Array.isArray(d.pdfs)?d.pdfs:[];return d;}catch(e){return {checks:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]};}}
+function loadData(){try{const d=Object.assign({checks:{},stages:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));d.stages=d.stages||{};d.notes=Array.isArray(d.notes)?d.notes:[];d.pdfs=Array.isArray(d.pdfs)?d.pdfs:[];return d;}catch(e){return {checks:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]};}}
 function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300);}
@@ -238,7 +238,7 @@ function topicTrackerHtml(t){
 function topicTrackerHtml(t){
  const stats=topicActivityTotals(t.key),sessions=data.sessions.filter(s=>s.topicKey===t.key);
  return '<details class="topic-tracker"><summary>Registrar / ver progresso · '+(sessions.length)+' registros</summary>'+
- '<div class="tracker-summary"><span>Leitura: <b>'+stats.pages+' págs.</b></span><span>Vídeos: <b>'+stats.videos+'</b></span><span>Questões: <b>'+stats.questions+'</b> ('+stats.correct+' acertos)</span><span>Tempo: <b>'+Math.round(stats.minutes/60*10)/10+'h</b></span></div>'+
+ '<div class="stage-checklist"><strong>Etapas do conteúdo — marque cada uma quando terminar:</strong>'+[["pdf","PDF / leitura concluídos"],["video","Videoaula(s) concluída(s)"],["questions","Questões resolvidas"],["review","Revisão feita"]].map(([id,label])=>'<label class="stage-check"><input type="checkbox" data-stage="'+t.key+'" data-stage-id="'+id+'" '+((data.stages&&data.stages[t.key]&&data.stages[t.key][id])?"checked":"")+'><span>'+label+'</span></label>').join("")+'</div>'+ '<div class="tracker-summary"><span>Leitura: <b>'+stats.pages+' págs.</b></span><span>Vídeos: <b>'+stats.videos+'</b></span><span>Questões: <b>'+stats.questions+'</b> ('+stats.correct+' acertos)</span><span>Tempo: <b>'+Math.round(stats.minutes/60*10)/10+'h</b></span></div>'+
  '<form class="activity-form" data-topic-log="'+t.key+'"><input type="hidden" name="topicKey" value="'+t.key+'"><div class="activity-grid">'+
  '<div class="field"><label>Tipo de atividade</label><select name="activityType"><option value="reading">Leitura de material</option><option value="video">Videoaula</option><option value="questions">Questões</option><option value="review">Revisão / resumo</option><option value="other">Outra atividade</option></select></div>'+
  '<div class="field"><label>Tempo (minutos)</label><input name="minutes" type="number" min="0" max="600" value="90"></div>'+
@@ -278,6 +278,7 @@ function renderSchedule(){
  document.getElementById("viewRoot").innerHTML=html;
  document.querySelectorAll("[data-material-config]").forEach(form=>form.addEventListener("submit",e=>{e.preventDefault();const f=new FormData(form),key=form.dataset.materialConfig;data.materials[key]={name:f.get("materialName")||"",pagesTotal:Number(f.get("pagesTotal")||0),videosTotal:Number(f.get("videosTotal")||0)};saveData();renderSchedule();toast("Material salvo para este conteúdo.");}));
  document.querySelectorAll("[data-topic-log]").forEach(form=>{const type=form.elements.activityType;const update=()=>{form.querySelectorAll(".activity-reading").forEach(x=>x.hidden=type.value!=="reading");form.querySelectorAll(".activity-video").forEach(x=>x.hidden=type.value!=="video");form.querySelectorAll(".activity-questions").forEach(x=>x.hidden=type.value!=="questions");};type.addEventListener("change",update);update();form.addEventListener("submit",e=>{e.preventDefault();const f=new FormData(form),key=f.get("topicKey"),sub=key.split("-")[0],kind=f.get("activityType");const s={date:localISODate(new Date()),subject:sub,topicKey:key,activityType:kind,minutes:Number(f.get("minutes")||0),pageStart:Number(f.get("pageStart")||0)||null,pageEnd:Number(f.get("pageEnd")||0)||null,videosDone:Number(f.get("videosDone")||0),total:Number(f.get("total")||0),correct:Number(f.get("correct")||0),notes:f.get("notes")||""};if(kind==="reading"&&(!s.pageStart||!s.pageEnd||s.pageEnd<s.pageStart)){toast("Informe um intervalo de páginas válido.");return;}if(kind==="video"&&!s.videosDone){toast("Informe quantas videoaulas assistiu.");return;}if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}data.sessions.push(s);saveData();renderSchedule();toast("Avanço registrado! Seu progresso foi atualizado.");});});
+ document.querySelectorAll("[data-stage]").forEach(c=>c.addEventListener("change",()=>{const key=c.dataset.stage,id=c.dataset.stageId;data.stages=data.stages||{};data.stages[key]=data.stages[key]||{};data.stages[key][id]=c.checked;saveData();toast(c.checked?"Etapa concluída!":"Etapa desmarcada.");}));
  document.querySelectorAll("[data-finish-topic]").forEach(c=>c.addEventListener("change",()=>{data.checks[c.dataset.finishTopic]=c.checked;if(!c.checked)delete data.checks[c.dataset.finishTopic];saveData();renderSchedule();toast(c.checked?"Conteúdo concluído! Cronograma atualizado.":"Conclusão desmarcada.");}));
 }
 function renderSyllabus(){
