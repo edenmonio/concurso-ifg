@@ -237,8 +237,9 @@ function renderSyllabus(){
  document.querySelectorAll("[data-check]").forEach(c=>c.addEventListener("change",()=>{
   const key=c.dataset.check,today=localISODate(new Date());
   data.checks[key]=c.checked;data.dayStatus[today]=data.dayStatus[today]||{};
-  if(c.checked)data.dayStatus[today][key]="done";
-  else if(data.dayStatus[today][key]==="done")delete data.dayStatus[today][key];
+  const isTodaysTask=buildDynamicPlan().todayTasks.some(x=>x.task.kind==="topic"&&x.task.key===key);
+  if(c.checked&&isTodaysTask)data.dayStatus[today][key]="done";
+  else if(!c.checked&&data.dayStatus[today][key]==="done")delete data.dayStatus[today][key];
   saveData();renderSyllabus();
  }));
 }
