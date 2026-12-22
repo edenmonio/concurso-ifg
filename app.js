@@ -547,6 +547,6 @@ document.addEventListener("click",e=>{
  saveData();render();
 });
 document.getElementById("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ifg-bibliotecario-dados.json";a.click();URL.revokeObjectURL(a.href);toast("Arquivo de backup exportado.");});
-document.getElementById("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=JSON.parse(reader.result);if(!imported||typeof imported!=="object"||!imported.checks||!Array.isArray(imported.sessions))throw new Error("Formato inválido");data=imported;saveData();render();toast("Dados importados.");}catch(err){toast("Não foi possível importar esse arquivo.");}};reader.readAsText(file);e.target.value="";});
+document.getElementById("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=JSON.parse(reader.result);if(!imported||typeof imported!=="object"||!imported.checks||!Array.isArray(imported.sessions))throw new Error("Formato inválido");if(!confirm("Importar este arquivo? Os dados atuais deste painel serão substituídos."))return;data=imported;saveData();render();toast("Dados importados.");}catch(err){toast("Não foi possível importar esse arquivo.");}};reader.readAsText(file);e.target.value="";});
 bindGlobalTimer();
 render();
