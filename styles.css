@@ -20,3 +20,7 @@
 .status-done{color:#28765e}
 .planned-done .planned-content strong{text-decoration:line-through;color:#8b999e}
 @media(max-width:650px){.planned-block{grid-template-columns:30px minmax(0,1fr)}.status-pending,.status-done{grid-column:2}.day-plan{padding:12px}}
+
+.planned-late .planned-number{background:#f7eee5;color:#9a6038}
+.status-late{font-size:10px;font-weight:750;color:#a05f34;white-space:nowrap}
+@media(max-width:650px){.status-late{grid-column:2}}
