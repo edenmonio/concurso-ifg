@@ -318,7 +318,7 @@ function renderSyllabus(){
  subjects.forEach(s=>{html+='<button class="filter-btn '+(selectedSubject===s.id?"active":"")+'" data-filter="'+s.id+'">'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</button>';});
  html+='</div><div class="stack">';
  subjects.filter(s=>selectedSubject==="all"||selectedSubject===s.id).forEach(s=>{html+='<div class="subject-card"><div class="subject-card-head"><div><h3>'+s.name+'</h3><p>'+s.weight+'</p></div><span class="pill">'+subjectDone(s.id)+'/'+s.topics.length+'</span></div>';
- s.topics.forEach((t,i)=>{const key=s.id+"-"+i,done=!!data.checks[key];html+='<label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+t+'</span></label>';});
+ s.topics.forEach((t,i)=>{const key=s.id+"-"+i,done=!!data.checks[key],mapped=recommendedCoursesForTopic(s.id,t);html+='<label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+esc(t)+'</span></label>';if(mapped.length)html+='<div class="course-map"><b>Curso indicado:</b> '+mapped.map(c=>esc(c.title)+' — '+esc(c.teacher)).join(" · ")+'</div>';});
  html+='</div>';});html+='</div>';
  document.getElementById("viewRoot").innerHTML=html;
  document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{selectedSubject=b.dataset.filter;renderSyllabus();}));
