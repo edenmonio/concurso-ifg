@@ -528,3 +528,15 @@ body{
 @media(max-width:650px){.consistency-week{grid-template-columns:45px minmax(0,1fr) 72px;gap:7px}}
 
 .weekly-report{display:grid;gap:12px;margin:0 0 16px}.weekly-report-row{display:grid;gap:6px}.weekly-report-label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10px}.weekly-report-label strong{font-size:10px;color:var(--ink)}.weekly-report-label span{font-size:10px;color:var(--muted);white-space:nowrap}
+
+
+/* Timer: botões com a mesma tipografia do restante do painel */
+.timer-buttons button{
+  font-family:var(--font-ui)!important;
+  font-size:12px!important;
+  font-style:normal!important;
+  font-weight:650!important;
+  line-height:1.25!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+}
