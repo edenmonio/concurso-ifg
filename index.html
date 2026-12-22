@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b68">
   <title>IFG 2027 · Painel de estudos</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-layoutblue1">
+  <link rel="stylesheet" href="styles.css?v=20261222-topcontrols1">
 </head>
 <body>
   <header class="topbar">
@@ -17,7 +17,6 @@
         <button id="globalTimerToggle" class="btn btn-timer" type="button">Iniciar</button>
         <button id="globalTimerOpen" class="btn btn-quiet" type="button">Timer</button>
       </div>
-      <span class="private-label"><i></i> painel local</span>
       <button id="exportBtn" class="btn btn-quiet">Exportar dados</button>
       <label class="btn btn-quiet file-btn">Importar dados<input id="importFile" type="file" accept="application/json"></label>
     </div>
@@ -32,7 +31,7 @@
         <button class="nav-item" data-view="my-study"><span>✎</span> Meu estudo</button>
         <button class="nav-item" data-view="materials"><span>▧</span> Materiais</button>
       </nav>
-      <div class="sidebar-foot"><span class="side-dot"></span> Seus registros ficam neste navegador.</div>
+      <div class="sidebar-foot"><div class="sidebar-foot-heading"><span class="side-dot"></span> DADOS LOCAIS</div><p>Seus registros ficam salvos neste navegador, não em uma conta na nuvem.</p><p>Use <strong>Exportar dados</strong> para guardar uma cópia ou transferir suas informações.</p></div>
     </aside>
     <main id="main" class="main-content">
       <section class="page-head">
