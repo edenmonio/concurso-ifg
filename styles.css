@@ -24,3 +24,7 @@
 .planned-late .planned-number{background:#f7eee5;color:#9a6038}
 .status-late{font-size:10px;font-weight:750;color:#a05f34;white-space:nowrap}
 @media(max-width:650px){.status-late{grid-column:2}}
+
+.schedule-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:950px){.schedule-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.schedule-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
