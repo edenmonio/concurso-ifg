@@ -289,8 +289,7 @@ function timerPause(){
 function bindGlobalTimer(){
  const toggle=document.getElementById("globalTimerToggle"),open=document.getElementById("globalTimerOpen");
  if(toggle)toggle.addEventListener("click",()=>studyTimer.running?timerPause():timerStart());
- if(open)open.addEventListener("click",()=>{currentView="planning";planningTab="timer";bindGlobalTimer();
-render();});
+ if(open)open.addEventListener("click",()=>{currentView="planning";planningTab="timer";render();});
  timerDisplay();
 }
 function timerStopInterval(){if(studyTimer.interval){clearInterval(studyTimer.interval);studyTimer.interval=null;}}
@@ -507,4 +506,5 @@ document.addEventListener("click",e=>{
 });
 document.getElementById("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ifg-bibliotecario-dados.json";a.click();URL.revokeObjectURL(a.href);toast("Arquivo de backup exportado.");});
 document.getElementById("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=JSON.parse(reader.result);if(!imported||typeof imported!=="object"||!imported.checks||!Array.isArray(imported.sessions))throw new Error("Formato inválido");data=imported;saveData();render();toast("Dados importados.");}catch(err){toast("Não foi possível importar esse arquivo.");}};reader.readAsText(file);e.target.value="";});
+bindGlobalTimer();
 render();
