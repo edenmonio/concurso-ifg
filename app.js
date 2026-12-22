@@ -1076,9 +1076,16 @@ function renderNotebook(){
  let html=studyTabsHtml()+headerSection("Caderno de estudos","Resumos e anotações ligados aos tópicos do edital; ficam guardados mesmo após a conclusão do conteúdo.");
  html+='<div class="card"><form id="noteForm" class="form-grid"><div class="field"><label>Conteúdo do edital</label><select name="topicKey" required><option value="">Selecione</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label>Título</label><input name="title" placeholder="Ex.: Resumo da aula 02"></div><div class="field full"><label>Resumo / anotações</label><textarea name="body" rows="8" required placeholder="Escreva seu resumo, dúvidas e pontos para revisar..."></textarea></div><div class="field full"><button class="primary" type="submit">Salvar no caderno</button></div></form></div>';
  html+=headerSection("Anotações salvas","Seu caderno não depende do cronograma ativo.");
- html+='<div class="notebook-list">'+(data.notes.length?data.notes.slice().reverse().map(n=>'<article class="note-card"><h3>'+esc(n.title||"Anotação")+'</h3><div class="course-meta">'+esc(n.date)+' · '+esc(topicLabel(n.topicKey.split("-")[0],Number(n.topicKey.split("-")[1])))+'</div><p>'+esc(n.body)+'</p></article>').join(""):'<div class="empty">Nenhuma anotação ainda.</div>')+'</div>';
+ const savedNotes=data.notes.map((n,i)=>({note:n,index:i})).reverse();
+ html+='<div class="notebook-list">'+(savedNotes.length?savedNotes.map(({note:n,index})=>'<article class="note-card"><div class="note-card-head"><div><h3>'+esc(n.title||"Anotação")+'</h3><div class="course-meta">'+esc(n.date)+' · '+esc(topicLabel(n.topicKey.split("-")[0],Number(n.topicKey.split("-")[1])))+'</div></div><button type="button" class="note-delete" data-note-delete="'+index+'" aria-label="Excluir anotação">Excluir</button></div><p>'+esc(n.body)+'</p></article>').join(""):'<div class="empty">Nenhuma anotação ainda.</div>')+'</div>';
  document.getElementById("viewRoot").innerHTML=html;
  document.getElementById("noteForm").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);data.notes.push({id:"note-"+Date.now(),topicKey:f.get("topicKey"),title:f.get("title")||"",body:f.get("body"),date:localISODate(new Date())});saveData();renderNotebook();toast("Anotação salva.");});
+ document.querySelectorAll("[data-note-delete]").forEach(button=>button.addEventListener("click",()=>{
+  const index=Number(button.dataset.noteDelete);
+  if(!Number.isInteger(index)||index<0||index>=data.notes.length)return;
+  if(!confirm("Excluir esta anotação do Caderno? Esta ação não pode ser desfeita."))return;
+  data.notes.splice(index,1);saveData();renderNotebook();toast("Anotação excluída.");
+ }));
 }
 function calendarDay(date,month){
  const iso=localISODate(date),planned=Object.entries(data.initialDueDates||{}).filter(x=>x[1]===iso),actual=data.sessions.filter(s=>s.date===iso);
