@@ -254,11 +254,41 @@ function topicTrackerHtml(t){
  (sessions.length?'<div class="tracker-history">'+sessions.slice(-3).reverse().map(s=>'<p><b>'+esc(s.date)+'</b> · '+esc(({reading:"Leitura",video:"Videoaula",questions:"Questões",review:"Revisão",other:"Outra"})[s.activityType]||"Estudo")+' · '+(s.minutes||0)+' min'+(s.pagesRead?' · '+s.pagesRead+' páginas':'')+(s.videosDone?' · '+s.videosDone+' aulas':'')+(s.total?' · '+s.correct+'/'+s.total+' questões':'')+(s.notes?' · '+esc(s.notes):'')+'</p>').join("")+'</div>':'')+
  '<label class="finish-topic"><input type="checkbox" data-finish-topic="'+t.key+'" '+(data.checks[t.key]?'checked':'')+'><span><strong>Finalizei este conteúdo</strong><small>Marque quando considerar que concluiu o estudo. Não precisa preencher todos os campos.</small></span></label></details>';
 }
+
+let studyTimer={mode:"study",minutes:50,remaining:3000,running:false,interval:null,topicKey:""};
+function timerDisplay(){const el=document.getElementById("timerClock");if(el){const n=Math.max(0,studyTimer.remaining);el.textContent=String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}}
+function timerStopInterval(){if(studyTimer.interval){clearInterval(studyTimer.interval);studyTimer.interval=null;}}
+function timerComplete(){
+ timerStopInterval();studyTimer.running=false;
+ if(studyTimer.mode==="study"){
+  const key=studyTimer.topicKey||"",minutes=studyTimer.minutes;
+  data.sessions.push({date:localISODate(new Date()),subject:key?key.split("-")[0]:"rev",topicKey:key,activityType:"other",minutes,lesson:"Sessão concluída pelo timer"});
+  saveData();toast("Sessão de estudo registrada no diário!");
+ }else toast("Pausa concluída!");
+ const status=document.getElementById("timerStatus");if(status)status.textContent="Ciclo concluído";
+ timerDisplay();
+}
+function bindTimer(){
+ const mode=document.getElementById("timerMode");if(!mode)return;
+ const mins=document.getElementById("timerMinutes"),topic=document.getElementById("timerTopic");
+ mode.value=studyTimer.mode;mins.value=studyTimer.minutes;topic.value=studyTimer.topicKey;
+ function configure(){studyTimer.mode=mode.value;studyTimer.minutes=Math.max(1,Math.min(180,Number(mins.value)||50));studyTimer.remaining=studyTimer.minutes*60;studyTimer.topicKey=topic.value;timerDisplay();const status=document.getElementById("timerStatus");if(status)status.textContent=studyTimer.mode==="study"?"Pronto para estudar":"Pronto para a pausa";}
+ mode.onchange=configure;mins.onchange=configure;topic.onchange=()=>studyTimer.topicKey=topic.value;
+ document.getElementById("timerStart").onclick=()=>{if(studyTimer.running)return;studyTimer.running=true;const status=document.getElementById("timerStatus");if(status)status.textContent="Em andamento";studyTimer.interval=setInterval(()=>{studyTimer.remaining=Math.max(0,studyTimer.remaining-1);timerDisplay();if(studyTimer.remaining===0)timerComplete();},1000);};
+ document.getElementById("timerPause").onclick=()=>{timerStopInterval();studyTimer.running=false;const status=document.getElementById("timerStatus");if(status)status.textContent="Pausado";};
+ document.getElementById("timerReset").onclick=()=>{timerStopInterval();studyTimer.running=false;studyTimer.remaining=studyTimer.minutes*60;timerDisplay();const status=document.getElementById("timerStatus");if(status)status.textContent="Reiniciado";};
+ timerDisplay();
+}
+function timerHtml(){
+ return '<div class="card study-timer"><div class="timer-heading"><div><div class="metric-label">FOCO E PAUSAS</div><h2 class="card-title">Timer de estudo</h2><p class="small-note">Ao terminar um ciclo de estudo, o tempo é registrado no diário.</p></div><strong id="timerClock" class="timer-clock">50:00</strong></div><div class="timer-controls"><div class="field"><label for="timerMode">Modo</label><select id="timerMode"><option value="study">Estudo</option><option value="break">Pausa</option></select></div><div class="field"><label for="timerMinutes">Duração em minutos</label><input id="timerMinutes" type="number" min="1" max="180" value="50"></div><div class="field"><label for="timerTopic">Vincular ao tópico (opcional)</label><select id="timerTopic"><option value="">Estudo geral</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div></div><div class="timer-actions"><button class="primary" id="timerStart">Iniciar</button><button class="mini-action secondary" id="timerPause">Pausar</button><button class="mini-action secondary" id="timerReset">Reiniciar</button><span id="timerStatus" class="small-note">Pronto para começar</span></div></div>';
+}
+
 function renderSchedule(){
  const dynamic=buildDynamicPlan(),today=localISODate(new Date());
  let html=headerSection("Cronograma dinâmico","A agenda abaixo é recalculada a partir dos tópicos que ainda não foram concluídos. Ao concluir um assunto, os próximos ocupam os espaços liberados.");
  html+='<div class="grid metrics schedule-metrics"><div class="card"><div class="metric-label">TÓPICOS CONCLUÍDOS</div><div class="metric-value">'+checkedCount()+'</div><div class="metric-note">De '+allTopics()+' do edital</div></div><div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+dynamic.queue.length+'</div></div><div class="card"><div class="metric-label">CONTEÚDOS ATRASADOS</div><div class="metric-value">'+dynamic.overdue+'</div></div><div class="card"><div class="metric-label">BLOCOS DISPONÍVEIS</div><div class="metric-value">'+dynamic.slots+'</div></div><div class="card"><div class="metric-label">DIAS DE ESTUDO</div><div class="metric-value">'+dynamic.days.length+'</div><div class="metric-note">6h por dia útil</div></div></div>';
  html+=dailyGoalHtml(dynamic);
+ html+=timerHtml();
  if(!dynamic.days.length)html+='<div class="empty">Não há dias de estudo disponíveis antes da prova. Consulte o histórico e a revisão final.</div>';
  const grouped={};dynamic.plan.forEach(x=>(grouped[x.date]??=[]).push(x));
  html+='<div class="dynamic-days">';
@@ -276,6 +306,7 @@ function renderSchedule(){
  html+=data.sessions.length?'<div class="records">'+data.sessions.slice().reverse().map(s=>{const sub=subjects.find(x=>x.id===s.subject),topic=s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):"";return '<article class="record"><div><strong>'+esc(s.date)+' · '+esc(sub?sub.name:"Estudo")+'</strong><p>'+esc(topic||s.lesson||"Atividade de estudo")+' · '+esc(({reading:"Leitura",video:"Videoaula",questions:"Questões",review:"Revisão",other:"Outra"})[s.activityType]||"Estudo")+' · '+(s.minutes||0)+' min'+(s.pagesRead?' · '+s.pagesRead+' páginas':'')+(s.videosDone?' · '+s.videosDone+' aulas':'')+(s.total?' · '+s.correct+'/'+s.total+' questões':'')+'</p>'+(s.notes?'<p>'+esc(s.notes)+'</p>':'')+'</div></article>';}).join("")+'</div>':'<div class="empty">Seus registros aparecerão aqui conforme você estudar.</div>';
  html+='<div class="card"><h3 class="card-title">Como o ajuste funciona</h3><p class="small-note">O cronograma distribui os assuntos ainda não marcados em blocos de 90 minutos. Quando você conclui um tópico pelo checklist ou pelo Diário, ele sai da fila e os demais são redistribuídos. Os blocos restantes ficam reservados para revisão, questões e simulados. Os registros anteriores não são apagados.</p></div>';
  document.getElementById("viewRoot").innerHTML=html;
+ bindTimer();
  document.querySelectorAll("[data-material-config]").forEach(form=>form.addEventListener("submit",e=>{e.preventDefault();const f=new FormData(form),key=form.dataset.materialConfig;data.materials[key]={name:f.get("materialName")||"",pagesTotal:Number(f.get("pagesTotal")||0),videosTotal:Number(f.get("videosTotal")||0)};saveData();renderSchedule();toast("Material salvo para este conteúdo.");}));
  document.querySelectorAll("[data-topic-log]").forEach(form=>{const type=form.elements.activityType;const update=()=>{form.querySelectorAll(".activity-reading").forEach(x=>x.hidden=type.value!=="reading");form.querySelectorAll(".activity-video").forEach(x=>x.hidden=type.value!=="video");form.querySelectorAll(".activity-questions").forEach(x=>x.hidden=type.value!=="questions");};type.addEventListener("change",update);update();form.addEventListener("submit",e=>{e.preventDefault();const f=new FormData(form),key=f.get("topicKey"),sub=key.split("-")[0],kind=f.get("activityType");const s={date:localISODate(new Date()),subject:sub,topicKey:key,activityType:kind,minutes:Number(f.get("minutes")||0),pageStart:Number(f.get("pageStart")||0)||null,pageEnd:Number(f.get("pageEnd")||0)||null,videosDone:Number(f.get("videosDone")||0),total:Number(f.get("total")||0),correct:Number(f.get("correct")||0),notes:f.get("notes")||""};if(kind==="reading"&&(!s.pageStart||!s.pageEnd||s.pageEnd<s.pageStart)){toast("Informe um intervalo de páginas válido.");return;}if(kind==="video"&&!s.videosDone){toast("Informe quantas videoaulas assistiu.");return;}if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}data.sessions.push(s);saveData();renderSchedule();toast("Avanço registrado! Seu progresso foi atualizado.");});});
  document.querySelectorAll("[data-stage]").forEach(c=>c.addEventListener("change",()=>{const key=c.dataset.stage,id=c.dataset.stageId;data.stages=data.stages||{};data.stages[key]=data.stages[key]||{};data.stages[key][id]=c.checked;saveData();toast(c.checked?"Etapa concluída!":"Etapa desmarcada.");}));
