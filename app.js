@@ -572,6 +572,30 @@ function topicTrackerHtml(t){
 
 let timerPipWindow=null;
 let timerPipCompact=false;
+let timerAudioContext=null;
+function getTimerAudioContext(){
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass)return null;
+ if(!timerAudioContext)timerAudioContext=new AudioContextClass();
+ if(timerAudioContext.state==="suspended")timerAudioContext.resume().catch(()=>{});
+ return timerAudioContext;
+}
+function timerBellTone(freq,when,duration,volume){
+ const ctx=getTimerAudioContext();if(!ctx)return;
+ [1,2.01,3.9].forEach((partial,index)=>{
+  const osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+when,peak=volume/(index===0?1:index===1?3.3:7);
+  osc.type="sine";osc.frequency.setValueAtTime(freq*partial,start);
+  gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(peak,start+.012);
+  gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+duration+.025);
+ });
+}
+function playTimerChime(kind){
+ if(data&&data.timerSoundEnabled===false)return;
+ if(!getTimerAudioContext())return;
+ if(kind==="start"){timerBellTone(988,0,.22,.11);return;}
+ [[784,0],[988,.16],[1175,.34],[988,.53],[1318,.74]].forEach(x=>timerBellTone(x[0],x[1],.34,.12));
+}
 let studyTimer={mode:"study",minutes:90,remaining:5400,running:false,interval:null,intervalOwner:null,endsAt:null,topicKey:"",subject:"esp",course:"",lesson:""};
 function formatStudyDuration(minutes){minutes=Math.max(0,Math.floor(Number(minutes)||0));const hours=Math.floor(minutes/60),mins=minutes%60;if(hours&&mins)return hours+"h "+mins+" min";if(hours)return hours+"h";return minutes+" min";}
 function timerFormat(n){n=Math.max(0,Math.ceil(n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
@@ -636,7 +660,7 @@ function timerStart(){
  if(studyTimer.running)return;
  if(studyTimer.remaining<=0)studyTimer.remaining=studyTimer.minutes*60;
  studyTimer.endsAt=Date.now()+studyTimer.remaining*1000;
- studyTimer.running=true;timerStartTicker();timerDisplay();
+ studyTimer.running=true;playTimerChime("start");timerStartTicker();timerDisplay();
 }
 function timerPause(){
  if(studyTimer.running)timerUpdateFromClock();
@@ -671,6 +695,7 @@ function timerComplete(){
  if(!studyTimer.running&&studyTimer.remaining===0)return;
  timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;studyTimer.remaining=0;
  if(studyTimer.mode==="study")timerRecordStudy();
+ playTimerChime("end");
  const s=document.getElementById("timerStatus");if(s)s.textContent=studyTimer.mode==="study"?"Sessão concluída e registrada":"Pausa concluída";
  timerDisplay();
 }
@@ -741,6 +766,7 @@ async function openTimerPip(){
 function bindTimer(){
  const mode=document.getElementById("timerMode"),mins=document.getElementById("timerMinutes"),topic=document.getElementById("timerTopic"),subject=document.getElementById("timerSubject"),course=document.getElementById("timerCourse"),lesson=document.getElementById("timerLesson");
  if(!mode)return;
+ const soundToggle=document.getElementById("timerSoundToggle");if(soundToggle){soundToggle.checked=data.timerSoundEnabled!==false;soundToggle.addEventListener("change",()=>{data.timerSoundEnabled=soundToggle.checked;saveData();toast(soundToggle.checked?"Sons ativados.":"Sons desativados.");});}
  mode.value=studyTimer.mode;mins.value=studyTimer.minutes;topic.value=studyTimer.topicKey;subject.value=studyTimer.subject;course.value=studyTimer.course;lesson.value=studyTimer.lesson;
  const upd=()=>{studyTimer.topicKey=topic.value;studyTimer.subject=subject.value;studyTimer.course=course.value;studyTimer.lesson=lesson.value;};
  mode.onchange=()=>timerSetMode(mode.value);
@@ -753,6 +779,7 @@ function bindTimer(){
   if(studyTimer.running)timerUpdateFromClock();
   if(!studyTimer.running&&studyTimer.remaining===0)return;
   timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;
+  playTimerChime("end");
   if(studyTimer.mode==="study"&&timerRecordStudy()){
    studyTimer.remaining=studyTimer.minutes*60;timerDisplay();
    const s=document.getElementById("timerStatus");if(s)s.textContent="Sessão salva";
@@ -761,7 +788,7 @@ function bindTimer(){
  const popout=document.getElementById("timerPopout");if(popout)popout.onclick=openTimerPip;
  timerDisplay();
 }function dailyStudyMinutes(){const d=localISODate(new Date());return data.sessions.filter(s=>s.date===d).reduce((n,s)=>n+(Number(s.minutes)||0),0);}
-function timerHtml(){return '<div class="timer-page"><div class="timer-intro"><div><div class="metric-label">SUA CENTRAL DE FOCO</div><h2>Timer de estudo</h2><p>Blocos de 90 minutos, pausas curtas e pausa longa, sem misturar descanso com horas líquidas.</p></div><div class="timer-today"><span>TEMPO LÍQUIDO REGISTRADO</span><strong>'+dailyStudyMinutes()+'</strong><small>minutos hoje</small></div></div><div class="card timer-main"><select id="timerMode" hidden><option value="study">Estudo</option><option value="short">Pausa curta</option><option value="long">Pausa longa</option></select><div class="timer-mode-row"><button type="button" data-timer-preset="study" class="'+(studyTimer.mode==="study"?"active":"")+'">Estudo</button><button type="button" data-timer-preset="short" class="'+(studyTimer.mode==="short"?"active":"")+'">Pausa curta</button><button type="button" data-timer-preset="long" class="'+(studyTimer.mode==="long"?"active":"")+'">Pausa longa</button></div><div class="timer-clock" id="timerClock">90:00</div><div class="timer-progress"><span id="timerProgress"></span></div><div class="timer-status" id="timerStatus">Pronto para começar</div><div class="timer-settings"><div class="field"><label for="timerMinutes">Duração personalizada (minutos)</label><input id="timerMinutes" type="number" min="1" max="240" value="'+studyTimer.minutes+'"></div><div class="field"><label for="timerTopic">Tópico do edital</label><select id="timerTopic"><option value="">Estudo geral</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label for="timerSubject">Disciplina (se não vincular tópico)</label><select id="timerSubject">'+subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("")+'<option value="rev">Revisão</option></select></div><div class="field"><label for="timerCourse">Curso / professor</label><input id="timerCourse" placeholder="Ex.: Biblioteconomia IFG — Wesley Leite"></div><div class="field full"><label for="timerLesson">Aula / PDF / páginas</label><input id="timerLesson" placeholder="Ex.: Aula 03 · PDF páginas 10–20"></div></div><div class="timer-buttons"><button class="mini-action secondary" id="timerPopout" type="button">Flutuar</button><button class="primary" id="timerStart">Iniciar / retomar</button><button class="mini-action secondary" id="timerPause">Pausar</button><button class="mini-action secondary" id="timerReset">Reiniciar</button><button class="mini-action" id="timerFinish">Finalizar e salvar</button></div></div><div class="grid two-col timer-info"><div class="card"><h3 class="card-title">Como funciona</h3><p>O tempo só conta enquanto o timer está rodando. Pausar interrompe a contagem; ao finalizar, apenas os minutos efetivamente estudados entram no diário e na meta líquida.</p><p>Pausas de 15 e 30 minutos não entram nas horas estudadas.</p></div><div class="card"><h3 class="card-title">Sua rotina</h3><div class="progress-row"><span>Blocos de estudo</span><strong>4 × 90 min</strong></div><div class="progress-row"><span>Pausas curtas</span><strong>2 × 15 min</strong></div><div class="progress-row"><span>Pausa longa / almoço</span><strong>30 min</strong></div></div></div></div>';}
+function timerHtml(){return '<div class="timer-page"><div class="timer-intro"><div><div class="metric-label">SUA CENTRAL DE FOCO</div><h2>Timer de estudo</h2><p>Blocos de 90 minutos, pausas curtas e pausa longa, sem misturar descanso com horas líquidas.</p></div><div class="timer-today"><span>TEMPO LÍQUIDO REGISTRADO</span><strong>'+dailyStudyMinutes()+'</strong><small>minutos hoje</small></div></div><div class="card timer-main"><select id="timerMode" hidden><option value="study">Estudo</option><option value="short">Pausa curta</option><option value="long">Pausa longa</option></select><div class="timer-mode-row"><button type="button" data-timer-preset="study" class="'+(studyTimer.mode==="study"?"active":"")+'">Estudo</button><button type="button" data-timer-preset="short" class="'+(studyTimer.mode==="short"?"active":"")+'">Pausa curta</button><button type="button" data-timer-preset="long" class="'+(studyTimer.mode==="long"?"active":"")+'">Pausa longa</button></div><div class="timer-clock" id="timerClock">90:00</div><div class="timer-progress"><span id="timerProgress"></span></div><div class="timer-status" id="timerStatus">Pronto para começar</div><label class="timer-sound-toggle"><input id="timerSoundToggle" type="checkbox" '+(data.timerSoundEnabled!==false?"checked":"")+'> <span><strong>Som do timer</strong><small>Toque ao iniciar e sininhos ao terminar.</small></span></label><div class="timer-settings"><div class="field"><label for="timerMinutes">Duração personalizada (minutos)</label><input id="timerMinutes" type="number" min="1" max="240" value="'+studyTimer.minutes+'"></div><div class="field"><label for="timerTopic">Tópico do edital</label><select id="timerTopic"><option value="">Estudo geral</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label for="timerSubject">Disciplina (se não vincular tópico)</label><select id="timerSubject">'+subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("")+'<option value="rev">Revisão</option></select></div><div class="field"><label for="timerCourse">Curso / professor</label><input id="timerCourse" placeholder="Ex.: Biblioteconomia IFG — Wesley Leite"></div><div class="field full"><label for="timerLesson">Aula / PDF / páginas</label><input id="timerLesson" placeholder="Ex.: Aula 03 · PDF páginas 10–20"></div></div><div class="timer-buttons"><button class="mini-action secondary" id="timerPopout" type="button">Flutuar</button><button class="primary" id="timerStart">Iniciar / retomar</button><button class="mini-action secondary" id="timerPause">Pausar</button><button class="mini-action secondary" id="timerReset">Reiniciar</button><button class="mini-action" id="timerFinish">Finalizar e salvar</button></div></div><div class="grid two-col timer-info"><div class="card"><h3 class="card-title">Como funciona</h3><p>O tempo só conta enquanto o timer está rodando. Pausar interrompe a contagem; ao finalizar, apenas os minutos efetivamente estudados entram no diário e na meta líquida.</p><p>Pausas de 15 e 30 minutos não entram nas horas estudadas.</p></div><div class="card"><h3 class="card-title">Sua rotina</h3><div class="progress-row"><span>Blocos de estudo</span><strong>4 × 90 min</strong></div><div class="progress-row"><span>Pausas curtas</span><strong>2 × 15 min</strong></div><div class="progress-row"><span>Pausa longa / almoço</span><strong>30 min</strong></div></div></div></div>';}
 function renderTimer(){document.getElementById("viewRoot").innerHTML=planningTabsHtml()+headerSection("Timer","Inicie uma sessão, vincule-a a um tópico e continue navegando pelo painel enquanto o cronômetro roda.")+timerHtml();bindTimer();document.querySelectorAll("[data-timer-preset]").forEach(b=>b.onclick=()=>timerSetMode(b.dataset.timerPreset));}
 function planningTabsHtml(){
  return '<div class="subnav"><button class="subnav-item '+(planningTab==="integrated"?"active":"")+'" data-planning-tab="integrated">Agenda integrada</button><button class="subnav-item '+(planningTab==="calendar"?"active":"")+'" data-planning-tab="calendar">Calendário IFG</button><button class="subnav-item '+(planningTab==="timer"?"active":"")+'" data-planning-tab="timer">Timer</button></div>';
