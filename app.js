@@ -101,11 +101,11 @@ const weekly = [
  ["Quinta",["Conhecimentos Específicos","Legislação","Conhecimentos Específicos","RLM"]],
  ["Sexta",["Conhecimentos Específicos","Português","Conhecimentos Específicos","Revisão semanal"]]
 ];
-const defaultData = {checks:{},sessions:[],dayStatus:{}};
+const defaultData = {checks:{},sessions:[],dayStatus:{},materials:{}};
 let data = loadData();
 let currentView = "overview";
 let selectedSubject = "all";
-function loadData(){try{return Object.assign({checks:{},sessions:[],dayStatus:{}},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));}catch(e){return {checks:{},sessions:[],dayStatus:{}};}}
+function loadData(){try{return Object.assign({checks:{},sessions:[],dayStatus:{},materials:{}},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));}catch(e){return {checks:{},sessions:[],dayStatus:{},materials:{}};}}
 function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300);}
@@ -205,7 +205,34 @@ function renderOverview(){
 }
 function topicActivityTotals(key){
  const rows=data.sessions.filter(s=>s.topicKey===key);
- return rows.reduce((a,s)=>{a.minutes+=Number(s.minutes)||0;a.pages+=Number(s.pagesRead)||0;a.videos+=Number(s.videosDone)||0;a.questions+=Number(s.total)||0;a.correct+=Number(s.correct)||0;return a;},{minutes:0,pages:0,videos:0,questions:0,correct:0});
+ const ranges=rows.filter(s=>s.pageStart&&s.pageEnd).map(s=>[Number(s.pageStart),Number(s.pageEnd)]).sort((a,b)=>a[0]-b[0]);
+ let pages=0,last=0;
+ ranges.forEach(([a,b])=>{const from=Math.max(a,last+1);if(b>=from)pages+=b-from+1;last=Math.max(last,b);});
+ return rows.reduce((a,s)=>{a.minutes+=Number(s.minutes)||0;a.videos+=Number(s.videosDone)||0;a.questions+=Number(s.total)||0;a.correct+=Number(s.correct)||0;return a;},{minutes:0,pages,videos:0,questions:0,correct:0});
+}
+function topicTrackerHtml(t){
+ const stats=topicActivityTotals(t.key),sessions=data.sessions.filter(s=>s.topicKey===t.key),material=data.materials[t.key]||{};
+ const pagePct=material.pagesTotal?pct(Math.min(stats.pages,material.pagesTotal),material.pagesTotal):0;
+ const videoPct=material.videosTotal?pct(Math.min(stats.videos,material.videosTotal),material.videosTotal):0;
+ return '<details class="topic-tracker"><summary>Progresso do conteúdo · '+(sessions.length)+' registros</summary>'+
+ '<form class="material-config" data-material-config="'+t.key+'"><strong>1. Configure seu material uma única vez</strong><div class="activity-grid">'+
+ '<div class="field full"><label>Material / curso / capítulo</label><input name="materialName" value="'+esc(material.name||"")+'" placeholder="Ex.: PDF Estratégia — Aula 03"></div>'+
+ '<div class="field"><label>Total de páginas</label><input name="pagesTotal" type="number" min="1" value="'+(material.pagesTotal||"")+'" placeholder="Ex.: 32"></div>'+
+ '<div class="field"><label>Total de videoaulas</label><input name="videosTotal" type="number" min="1" value="'+(material.videosTotal||"")+'" placeholder="Ex.: 8"></div>'+
+ '<div class="field full"><button class="mini-action" type="submit">Salvar material</button></div></div></form>'+
+ '<div class="tracker-summary"><span>Leitura: <b>'+stats.pages+(material.pagesTotal?' / '+material.pagesTotal+' págs. ('+pagePct+'%)':' págs.')+'</b></span><span>Vídeos: <b>'+stats.videos+(material.videosTotal?' / '+material.videosTotal+' ('+videoPct+'%)':'')+'</b></span><span>Questões: <b>'+stats.questions+'</b> ('+stats.correct+' acertos)</span><span>Tempo: <b>'+Math.round(stats.minutes/60*10)/10+'h</b></span></div>'+
+ '<form class="activity-form" data-topic-log="'+t.key+'"><input type="hidden" name="topicKey" value="'+t.key+'"><strong>2. Registre somente o avanço de hoje</strong><div class="activity-grid">'+
+ '<div class="field"><label>O que estudou?</label><select name="activityType"><option value="reading">Leitura</option><option value="video">Videoaula</option><option value="questions">Questões</option><option value="review">Revisão / resumo</option></select></div>'+
+ '<div class="field"><label>Tempo (minutos)</label><input name="minutes" type="number" min="0" max="600" value="90"></div>'+
+ '<div class="field activity-reading"><label>Da página</label><input name="pageStart" type="number" min="1" placeholder="Ex.: 1"></div>'+
+ '<div class="field activity-reading"><label>Até a página</label><input name="pageEnd" type="number" min="1" placeholder="Ex.: 5"></div>'+
+ '<div class="field activity-video" hidden><label>Videoaulas assistidas hoje</label><input name="videosDone" type="number" min="0" placeholder="Ex.: 2"></div>'+
+ '<div class="field activity-questions" hidden><label>Questões resolvidas</label><input name="total" type="number" min="0" placeholder="Ex.: 20"></div>'+
+ '<div class="field activity-questions" hidden><label>Acertos</label><input name="correct" type="number" min="0" placeholder="Ex.: 15"></div>'+
+ '<div class="field full"><label>Anotações (opcional)</label><textarea name="notes" placeholder="Dúvidas ou pontos para revisar..."></textarea></div>'+
+ '<div class="field full"><button class="primary" type="submit">Registrar avanço de hoje</button></div></div></form>'+
+ (sessions.length?'<div class="tracker-history"><strong>Seu ritmo por dia</strong>'+sessions.slice().reverse().map(s=>'<p><b>'+esc(s.date)+'</b> · '+(s.activityType==="reading"&&s.pageStart&&s.pageEnd?'páginas '+s.pageStart+'–'+s.pageEnd:s.activityType==="video"?(s.videosDone||0)+' videoaula(s)':s.activityType==="questions"?(s.correct||0)+'/'+(s.total||0)+' questões': 'revisão')+' · '+(s.minutes||0)+' min'+(s.notes?' · '+esc(s.notes):'')+'</p>').join("")+'</div>':'')+
+ '<label class="finish-topic"><input type="checkbox" data-finish-topic="'+t.key+'" '+(data.checks[t.key]?'checked':'')+'><span><strong>Finalizei este conteúdo</strong><small>O conteúdo sai do cronograma e seu histórico de ritmo fica guardado.</small></span></label></details>';
 }
 function topicTrackerHtml(t){
  const stats=topicActivityTotals(t.key),sessions=data.sessions.filter(s=>s.topicKey===t.key);
@@ -248,7 +275,8 @@ function renderSchedule(){
  html+=data.sessions.length?'<div class="records">'+data.sessions.slice().reverse().map(s=>{const sub=subjects.find(x=>x.id===s.subject),topic=s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):"";return '<article class="record"><div><strong>'+esc(s.date)+' · '+esc(sub?sub.name:"Estudo")+'</strong><p>'+esc(topic||s.lesson||"Atividade de estudo")+' · '+esc(({reading:"Leitura",video:"Videoaula",questions:"Questões",review:"Revisão",other:"Outra"})[s.activityType]||"Estudo")+' · '+(s.minutes||0)+' min'+(s.pagesRead?' · '+s.pagesRead+' páginas':'')+(s.videosDone?' · '+s.videosDone+' aulas':'')+(s.total?' · '+s.correct+'/'+s.total+' questões':'')+'</p>'+(s.notes?'<p>'+esc(s.notes)+'</p>':'')+'</div></article>';}).join("")+'</div>':'<div class="empty">Seus registros aparecerão aqui conforme você estudar.</div>';
  html+='<div class="card"><h3 class="card-title">Como o ajuste funciona</h3><p class="small-note">O cronograma distribui os assuntos ainda não marcados em blocos de 90 minutos. Quando você conclui um tópico pelo checklist ou pelo Diário, ele sai da fila e os demais são redistribuídos. Os blocos restantes ficam reservados para revisão, questões e simulados. Os registros anteriores não são apagados.</p></div>';
  document.getElementById("viewRoot").innerHTML=html;
- document.querySelectorAll("[data-topic-log]").forEach(form=>{const type=form.elements.activityType;const update=()=>{form.querySelectorAll(".activity-reading").forEach(x=>x.hidden=type.value!=="reading");form.querySelectorAll(".activity-video").forEach(x=>x.hidden=type.value!=="video");form.querySelectorAll(".activity-questions").forEach(x=>x.hidden=type.value!=="questions");};type.addEventListener("change",update);update();form.addEventListener("submit",e=>{e.preventDefault();const f=new FormData(form),key=f.get("topicKey"),sub=key.split("-")[0];const s={date:localISODate(new Date()),subject:sub,topicKey:key,activityType:f.get("activityType"),minutes:Number(f.get("minutes")||0),pagesRead:Number(f.get("pagesRead")||0),pagesTotal:Number(f.get("pagesTotal")||0),videosDone:Number(f.get("videosDone")||0),videosTotal:Number(f.get("videosTotal")||0),total:Number(f.get("total")||0),correct:Number(f.get("correct")||0),lesson:f.get("lesson")||"",notes:f.get("notes")||""};if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}data.sessions.push(s);saveData();renderSchedule();toast("Atividade registrada e progresso atualizado.");});});
+ document.querySelectorAll("[data-material-config]").forEach(form=>form.addEventListener("submit",e=>{e.preventDefault();const f=new FormData(form),key=form.dataset.materialConfig;data.materials[key]={name:f.get("materialName")||"",pagesTotal:Number(f.get("pagesTotal")||0),videosTotal:Number(f.get("videosTotal")||0)};saveData();renderSchedule();toast("Material salvo para este conteúdo.");}));
+ document.querySelectorAll("[data-topic-log]").forEach(form=>{const type=form.elements.activityType;const update=()=>{form.querySelectorAll(".activity-reading").forEach(x=>x.hidden=type.value!=="reading");form.querySelectorAll(".activity-video").forEach(x=>x.hidden=type.value!=="video");form.querySelectorAll(".activity-questions").forEach(x=>x.hidden=type.value!=="questions");};type.addEventListener("change",update);update();form.addEventListener("submit",e=>{e.preventDefault();const f=new FormData(form),key=f.get("topicKey"),sub=key.split("-")[0],kind=f.get("activityType");const s={date:localISODate(new Date()),subject:sub,topicKey:key,activityType:kind,minutes:Number(f.get("minutes")||0),pageStart:Number(f.get("pageStart")||0)||null,pageEnd:Number(f.get("pageEnd")||0)||null,videosDone:Number(f.get("videosDone")||0),total:Number(f.get("total")||0),correct:Number(f.get("correct")||0),notes:f.get("notes")||""};if(kind==="reading"&&(!s.pageStart||!s.pageEnd||s.pageEnd<s.pageStart)){toast("Informe um intervalo de páginas válido.");return;}if(kind==="video"&&!s.videosDone){toast("Informe quantas videoaulas assistiu.");return;}if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}data.sessions.push(s);saveData();renderSchedule();toast("Avanço registrado! Seu progresso foi atualizado.");});});
  document.querySelectorAll("[data-finish-topic]").forEach(c=>c.addEventListener("change",()=>{data.checks[c.dataset.finishTopic]=c.checked;if(!c.checked)delete data.checks[c.dataset.finishTopic];saveData();renderSchedule();toast(c.checked?"Conteúdo concluído! Cronograma atualizado.":"Conclusão desmarcada.");}));
 }
 function renderSyllabus(){
