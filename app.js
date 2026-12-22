@@ -570,36 +570,178 @@ function topicTrackerHtml(t){
  '</details>';
 }
 
-let studyTimer={mode:"study",minutes:90,remaining:5400,running:false,interval:null,topicKey:"",subject:"esp",course:"",lesson:""};
+let timerPipWindow=null;
+let studyTimer={mode:"study",minutes:90,remaining:5400,running:false,interval:null,intervalOwner:null,endsAt:null,topicKey:"",subject:"esp",course:"",lesson:""};
 function timerFormat(n){n=Math.max(0,Math.floor(n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
+function timerModeLabel(){return studyTimer.mode==="study"?"Estudo · 90 min":studyTimer.mode==="short"?"Pausa curta · 15 min":"Pausa longa · 30 min";}
+function timerColorTheme(){
+ const elapsed=Math.max(0,Math.min(1,1-studyTimer.remaining/(studyTimer.minutes*60)));
+ const palette=studyTimer.mode==="study"?["#2456a4","#eaf2ff"]:studyTimer.mode==="short"?["#e4f2e9","#e66a55"]:["#e1f1e7","#bd4655"];
+ const parse=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+ const a=parse(palette[0]),b=parse(palette[1]);
+ const rgb=a.map((v,i)=>Math.round(v+(b[i]-v)*elapsed));
+ const background="rgb("+rgb.join(",")+")";
+ const luminance=(rgb[0]*299+rgb[1]*587+rgb[2]*114)/1000;
+ const ink=luminance>155?"#19324b":"#ffffff";
+ const muted=luminance>155?"#526b7d":"rgba(255,255,255,.82)";
+ const accent=studyTimer.mode==="study"?(luminance>155?"#315f9f":"#dbe9ff"):(luminance>155?"#477b68":"#fff0eb");
+ return {background,ink,muted,accent,elapsed};
+}
+function timerPipStatus(){
+ if(!studyTimer.running)return studyTimer.remaining===0?"Tempo encerrado": "Pausado · tempo preservado";
+ const progress=1-studyTimer.remaining/(studyTimer.minutes*60);
+ if(studyTimer.mode==="study")return progress>.82?"A pausa está chegando · respira":"Foco total · um bloco de cada vez";
+ return progress>.82?"Quase na hora de voltar ao foco":"Paz. Aproveita a pausa.";
+}
 function timerDisplay(){
  const clock=timerFormat(studyTimer.remaining),c=document.getElementById("timerClock"),p=document.getElementById("timerProgress"),s=document.getElementById("timerStatus"),globalClock=document.getElementById("globalTimerClock"),globalLabel=document.getElementById("globalTimerLabel"),toggle=document.getElementById("globalTimerToggle");
- if(c)c.textContent=clock;if(p)p.style.width=(100*(1-studyTimer.remaining/(studyTimer.minutes*60)))+"%";
- if(s){if(studyTimer.running)s.textContent="Em andamento · foco total";else if(studyTimer.remaining===0)s.textContent=studyTimer.mode==="study"?"Sessão concluída e registrada":"Pausa concluída";else if(s.textContent==="Em andamento · foco total")s.textContent="Pausado · tempo preservado";}
+ if(c)c.textContent=clock;
+ if(p)p.style.width=(100*(1-studyTimer.remaining/(studyTimer.minutes*60)))+"%";
+ if(s){
+  if(studyTimer.running)s.textContent=studyTimer.mode==="study"?"Em andamento · foco total":"Em andamento · pausa";
+  else if(studyTimer.remaining===0)s.textContent=studyTimer.mode==="study"?"Sessão concluída e registrada":"Pausa concluída";
+  else if(s.textContent==="Em andamento · foco total"||s.textContent==="Em andamento · pausa")s.textContent="Pausado · tempo preservado";
+ }
  if(globalClock)globalClock.textContent=clock;
  if(globalLabel)globalLabel.textContent=studyTimer.running?"Em andamento":studyTimer.mode==="study"?"Foco de estudo":studyTimer.mode==="short"?"Pausa curta":"Pausa longa";
  if(toggle)toggle.textContent=studyTimer.running?"Pausar":"Iniciar";
+ document.querySelectorAll("[data-timer-preset]").forEach(b=>b.classList.toggle("active",b.dataset.timerPreset===studyTimer.mode));
+ const mode=document.getElementById("timerMode"),mins=document.getElementById("timerMinutes");
+ if(mode)mode.value=studyTimer.mode;
+ if(mins&&document.activeElement!==mins)mins.value=studyTimer.minutes;
+ renderTimerPip();
+}
+function timerStopInterval(){
+ if(studyTimer.interval!==null){
+  const owner=studyTimer.intervalOwner||window;
+  try{owner.clearInterval(studyTimer.interval);}catch(e){}
+ }
+ studyTimer.interval=null;studyTimer.intervalOwner=null;
+}
+function timerStartTicker(){
+ timerStopInterval();
+ const owner=timerPipWindow&&!timerPipWindow.closed?timerPipWindow:window;
+ studyTimer.intervalOwner=owner;
+ studyTimer.interval=owner.setInterval(timerUpdateFromClock,250);
+}
+function timerUpdateFromClock(){
+ if(!studyTimer.running||!studyTimer.endsAt)return;
+ studyTimer.remaining=Math.max(0,Math.ceil((studyTimer.endsAt-Date.now())/1000));
+ if(studyTimer.remaining<=0){timerComplete();return;}
+ timerDisplay();
 }
 function timerStart(){
- if(studyTimer.running)return;if(studyTimer.remaining<=0)studyTimer.remaining=studyTimer.minutes*60;
- studyTimer.running=true;studyTimer.interval=setInterval(()=>{studyTimer.remaining=Math.max(0,studyTimer.remaining-1);timerDisplay();if(!studyTimer.remaining)timerComplete();},1000);timerDisplay();
+ if(studyTimer.running)return;
+ if(studyTimer.remaining<=0)studyTimer.remaining=studyTimer.minutes*60;
+ studyTimer.endsAt=Date.now()+studyTimer.remaining*1000;
+ studyTimer.running=true;timerStartTicker();timerDisplay();
 }
 function timerPause(){
- timerStopInterval();studyTimer.running=false;const s=document.getElementById("timerStatus");if(s)s.textContent="Pausado · tempo preservado";timerDisplay();
+ if(studyTimer.running)timerUpdateFromClock();
+ if(!studyTimer.running)return;
+ timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;
+ const s=document.getElementById("timerStatus");if(s)s.textContent="Pausado · tempo preservado";
+ timerDisplay();
+}
+function timerSetMode(mode){
+ const n=({study:90,short:15,long:30})[mode]||90;
+ timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;
+ studyTimer.mode=mode;studyTimer.minutes=n;studyTimer.remaining=n*60;timerDisplay();
+}
+function timerReset(){
+ timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;
+ studyTimer.remaining=studyTimer.minutes*60;timerDisplay();
 }
 function bindGlobalTimer(){
  const toggle=document.getElementById("globalTimerToggle"),open=document.getElementById("globalTimerOpen");
  if(toggle)toggle.addEventListener("click",()=>studyTimer.running?timerPause():timerStart());
- if(open)open.addEventListener("click",()=>{currentView="planning";planningTab="timer";render();});
+ if(open)open.addEventListener("click",openTimerPip);
  timerDisplay();
 }
-function timerStopInterval(){if(studyTimer.interval){clearInterval(studyTimer.interval);studyTimer.interval=null;}}
-function timerRecordStudy(){const mins=Math.floor((studyTimer.minutes*60-studyTimer.remaining)/60);if(mins<1){toast("Sessão muito curta para registrar.");return false;}const key=studyTimer.topicKey||"";data.sessions.push({date:localISODate(new Date()),subject:key?key.split("-")[0]:studyTimer.subject||"rev",topicKey:key,activityType:"other",minutes:mins,course:studyTimer.course||"",lesson:studyTimer.lesson||"Timer de estudo",total:0,correct:0,completeTopic:false,notes:"Sessão registrada pelo timer"});saveData();toast(mins+" min líquidos registrados no diário.");return true;}
-function timerComplete(){timerStopInterval();studyTimer.running=false;studyTimer.remaining=0;if(studyTimer.mode==="study")timerRecordStudy();const s=document.getElementById("timerStatus");if(s)s.textContent=studyTimer.mode==="study"?"Sessão concluída e registrada":"Pausa concluída";timerDisplay();}
-function bindTimer(){const mode=document.getElementById("timerMode");if(!mode)return;const mins=document.getElementById("timerMinutes"),topic=document.getElementById("timerTopic"),subject=document.getElementById("timerSubject"),course=document.getElementById("timerCourse"),lesson=document.getElementById("timerLesson");mode.value=studyTimer.mode;mins.value=studyTimer.minutes;topic.value=studyTimer.topicKey;subject.value=studyTimer.subject;course.value=studyTimer.course;lesson.value=studyTimer.lesson;const upd=()=>{studyTimer.topicKey=topic.value;studyTimer.subject=subject.value;studyTimer.course=course.value;studyTimer.lesson=lesson.value;};mode.onchange=()=>{const n=({study:90,short:15,long:30})[mode.value]||90;mins.value=n;studyTimer.mode=mode.value;studyTimer.minutes=n;studyTimer.remaining=n*60;timerDisplay();};mins.onchange=()=>{timerStopInterval();studyTimer.running=false;studyTimer.minutes=Math.max(1,Math.min(240,Number(mins.value)||90));studyTimer.remaining=studyTimer.minutes*60;timerDisplay();};[topic,subject,course,lesson].forEach(x=>{x.addEventListener("change",upd);x.addEventListener("input",upd);});document.getElementById("timerStart").onclick=timerStart;document.getElementById("timerPause").onclick=timerPause;document.getElementById("timerReset").onclick=()=>{timerStopInterval();studyTimer.running=false;studyTimer.remaining=studyTimer.minutes*60;timerDisplay();};document.getElementById("timerFinish").onclick=()=>{timerStopInterval();studyTimer.running=false;if(studyTimer.mode==="study"&&timerRecordStudy()){studyTimer.remaining=studyTimer.minutes*60;timerDisplay();const s=document.getElementById("timerStatus");if(s)s.textContent="Sessão salva";}else if(studyTimer.mode!=="study"){studyTimer.remaining=studyTimer.minutes*60;timerDisplay();}};timerDisplay();}
-function dailyStudyMinutes(){const d=localISODate(new Date());return data.sessions.filter(s=>s.date===d).reduce((n,s)=>n+(Number(s.minutes)||0),0);}
-function timerHtml(){return '<div class="timer-page"><div class="timer-intro"><div><div class="metric-label">SUA CENTRAL DE FOCO</div><h2>Timer de estudo</h2><p>Blocos de 90 minutos, pausas curtas e pausa longa, sem misturar descanso com horas líquidas.</p></div><div class="timer-today"><span>TEMPO LÍQUIDO REGISTRADO</span><strong>'+dailyStudyMinutes()+'</strong><small>minutos hoje</small></div></div><div class="card timer-main"><select id="timerMode" hidden><option value="study">Estudo</option><option value="short">Pausa curta</option><option value="long">Pausa longa</option></select><div class="timer-mode-row"><button type="button" data-timer-preset="study" class="'+(studyTimer.mode==="study"?"active":"")+'">Estudo · 90 min</button><button type="button" data-timer-preset="short" class="'+(studyTimer.mode==="short"?"active":"")+'">Pausa curta · 15 min</button><button type="button" data-timer-preset="long" class="'+(studyTimer.mode==="long"?"active":"")+'">Pausa longa · 30 min</button></div><div class="timer-clock" id="timerClock">90:00</div><div class="timer-progress"><span id="timerProgress"></span></div><div class="timer-status" id="timerStatus">Pronto para começar</div><div class="timer-settings"><div class="field"><label for="timerMinutes">Duração personalizada (minutos)</label><input id="timerMinutes" type="number" min="1" max="240" value="'+studyTimer.minutes+'"></div><div class="field"><label for="timerTopic">Tópico do edital</label><select id="timerTopic"><option value="">Estudo geral</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label for="timerSubject">Disciplina (se não vincular tópico)</label><select id="timerSubject">'+subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("")+'<option value="rev">Revisão</option></select></div><div class="field"><label for="timerCourse">Curso / professor</label><input id="timerCourse" placeholder="Ex.: Biblioteconomia IFG — Wesley Leite"></div><div class="field full"><label for="timerLesson">Aula / PDF / páginas</label><input id="timerLesson" placeholder="Ex.: Aula 03 · PDF páginas 10–20"></div></div><div class="timer-buttons"><button class="primary" id="timerStart">Iniciar / retomar</button><button class="mini-action secondary" id="timerPause">Pausar</button><button class="mini-action secondary" id="timerReset">Reiniciar</button><button class="mini-action" id="timerFinish">Finalizar e salvar</button></div></div><div class="grid two-col timer-info"><div class="card"><h3 class="card-title">Como funciona</h3><p>O tempo só conta enquanto o timer está rodando. Pausar interrompe a contagem; ao finalizar, apenas os minutos efetivamente estudados entram no diário e na meta líquida.</p><p>Pausas de 15 e 30 minutos não entram nas horas estudadas.</p></div><div class="card"><h3 class="card-title">Sua rotina</h3><div class="progress-row"><span>Blocos de estudo</span><strong>4 × 90 min</strong></div><div class="progress-row"><span>Pausas curtas</span><strong>2 × 15 min</strong></div><div class="progress-row"><span>Pausa longa / almoço</span><strong>30 min</strong></div></div></div></div>';}
-function renderTimer(){document.getElementById("viewRoot").innerHTML=planningTabsHtml()+headerSection("Timer","Inicie uma sessão, vincule-a a um tópico e continue navegando pelo painel enquanto o cronômetro roda.")+timerHtml();bindTimer();document.querySelectorAll("[data-timer-preset]").forEach(b=>b.onclick=()=>{const mode=b.dataset.timerPreset,n=({study:90,short:15,long:30})[mode];timerStopInterval();studyTimer.running=false;studyTimer.mode=mode;studyTimer.minutes=n;studyTimer.remaining=n*60;renderTimer();document.querySelectorAll("[data-timer-preset]").forEach(x=>x.classList.toggle("active",x.dataset.timerPreset===mode));});}
+function timerRecordStudy(){
+ const mins=Math.floor((studyTimer.minutes*60-studyTimer.remaining)/60);
+ if(mins<1){toast("Sessão muito curta para registrar.");return false;}
+ const key=studyTimer.topicKey||"";
+ data.sessions.push({date:localISODate(new Date()),subject:key?key.split("-")[0]:studyTimer.subject||"rev",topicKey:key,activityType:"other",minutes:mins,course:studyTimer.course||"",lesson:studyTimer.lesson||"Timer de estudo",total:0,correct:0,completeTopic:false,notes:"Sessão registrada pelo timer"});
+ saveData();toast(mins+" min líquidos registrados no diário.");return true;
+}
+function timerComplete(){
+ if(!studyTimer.running&&studyTimer.remaining===0)return;
+ timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;studyTimer.remaining=0;
+ if(studyTimer.mode==="study")timerRecordStudy();
+ const s=document.getElementById("timerStatus");if(s)s.textContent=studyTimer.mode==="study"?"Sessão concluída e registrada":"Pausa concluída";
+ timerDisplay();
+}
+function timerPipMarkup(){
+ return '<main id="timerPip" class="timer-pip"><div class="pip-kicker">IFG · ESTAÇÃO DE FOCO</div><div class="pip-mode-row"><button type="button" data-pip-mode="study">Estudo · 90 min</button><button type="button" data-pip-mode="short">Pausa curta · 15 min</button><button type="button" data-pip-mode="long">Pausa longa · 30 min</button></div><div class="pip-clock" id="pipClock">90:00</div><div class="pip-progress"><span id="pipProgress"></span></div><div class="pip-status" id="pipStatus">Pronto para começar</div><div class="pip-actions"><button type="button" class="pip-primary" id="pipToggle">Iniciar</button><button type="button" class="pip-secondary" id="pipReset">Reiniciar</button></div><div class="pip-footer">O tempo continua enquanto você navega em outros sites.</div></main>';
+}
+function renderTimerPip(){
+ if(!timerPipWindow||timerPipWindow.closed)return;
+ const doc=timerPipWindow.document,root=doc.getElementById("timerPip");
+ if(!root)return;
+ const theme=timerColorTheme(),clock=doc.getElementById("pipClock"),progress=doc.getElementById("pipProgress"),status=doc.getElementById("pipStatus"),toggle=doc.getElementById("pipToggle");
+ root.style.background=theme.background;root.style.color=theme.ink;
+ root.style.setProperty("--pip-ink",theme.ink);root.style.setProperty("--pip-muted",theme.muted);root.style.setProperty("--pip-accent",theme.accent);
+ if(clock)clock.textContent=timerFormat(studyTimer.remaining);
+ if(progress)progress.style.width=(theme.elapsed*100)+"%";
+ if(status)status.textContent=timerPipStatus();
+ if(toggle)toggle.textContent=studyTimer.running?"Pausar":"Iniciar";
+ doc.querySelectorAll("[data-pip-mode]").forEach(b=>b.classList.toggle("active",b.dataset.pipMode===studyTimer.mode));
+}
+async function openTimerPip(){
+ if(!("documentPictureInPicture" in window)){
+  toast("A janela flutuante requer um navegador compatível com Picture-in-Picture de documento.");
+  return;
+ }
+ if(timerPipWindow&&!timerPipWindow.closed){timerPipWindow.focus();return;}
+ try{
+  const pip=await documentPictureInPicture.requestWindow({width:340,height:370,preferInitialWindowPlacement:true});
+  timerPipWindow=pip;
+  pip.document.title="Timer de estudos · IFG";
+  pip.document.documentElement.lang="pt-BR";
+  pip.document.head.innerHTML='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Timer de estudos</title><style>'+
+   '*{box-sizing:border-box}html,body{margin:0;min-width:300px;min-height:100%;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}body{padding:10px;background:#edf2f7}.timer-pip{min-height:340px;height:100%;padding:16px;border-radius:17px;display:flex;flex-direction:column;gap:14px;transition:background .8s ease,color .8s ease}.pip-kicker{font-size:10px;font-weight:850;letter-spacing:.13em;opacity:.8}.pip-mode-row{display:grid;grid-template-columns:1fr;gap:6px}.pip-mode-row button{border:1px solid rgba(80,100,120,.25);background:rgba(255,255,255,.48);color:var(--pip-ink);border-radius:8px;padding:8px 10px;font-size:12px;text-align:left;font-weight:700;cursor:pointer}.pip-mode-row button.active{border-color:var(--pip-ink);background:rgba(255,255,255,.72);box-shadow:inset 3px 0 var(--pip-accent)}.pip-clock{font-size:53px;line-height:1;font-weight:800;letter-spacing:-.06em;text-align:center;font-variant-numeric:tabular-nums;margin:4px 0}.pip-progress{height:8px;border-radius:20px;background:rgba(255,255,255,.4);overflow:hidden}.pip-progress span{display:block;width:0;height:100%;border-radius:20px;background:var(--pip-accent);transition:width .25s linear,background .8s ease}.pip-status{text-align:center;font-size:12px;font-weight:700;color:var(--pip-muted);min-height:18px}.pip-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}.pip-actions button{border-radius:9px;padding:11px;border:1px solid var(--pip-ink);font-size:12px;font-weight:800;cursor:pointer}.pip-primary{background:var(--pip-ink);color:#fff}.pip-secondary{background:rgba(255,255,255,.5);color:var(--pip-ink)}.pip-footer{font-size:10px;text-align:center;color:var(--pip-muted);opacity:.9}@media(max-height:330px){.timer-pip{gap:7px;padding:10px}.pip-mode-row{grid-template-columns:repeat(3,1fr)}.pip-mode-row button{font-size:10px;padding:7px 4px}.pip-clock{font-size:40px}}'+
+   '</style>';
+  pip.document.body.innerHTML=timerPipMarkup();
+  pip.document.querySelectorAll("[data-pip-mode]").forEach(b=>b.addEventListener("click",()=>timerSetMode(b.dataset.pipMode)));
+  pip.document.getElementById("pipToggle").addEventListener("click",()=>studyTimer.running?timerPause():timerStart());
+  pip.document.getElementById("pipReset").addEventListener("click",timerReset);
+  pip.addEventListener("pagehide",()=>{
+   timerPipWindow=null;
+   if(studyTimer.running)timerStartTicker();
+   timerDisplay();
+  },{once:true});
+  if(studyTimer.running)timerStartTicker();
+  timerDisplay();
+ }catch(error){
+  timerPipWindow=null;
+  toast("Não foi possível abrir a janela flutuante. Tente novamente pelo botão Flutuar.");
+ }
+}
+function bindTimer(){
+ const mode=document.getElementById("timerMode"),mins=document.getElementById("timerMinutes"),topic=document.getElementById("timerTopic"),subject=document.getElementById("timerSubject"),course=document.getElementById("timerCourse"),lesson=document.getElementById("timerLesson");
+ if(!mode)return;
+ mode.value=studyTimer.mode;mins.value=studyTimer.minutes;topic.value=studyTimer.topicKey;subject.value=studyTimer.subject;course.value=studyTimer.course;lesson.value=studyTimer.lesson;
+ const upd=()=>{studyTimer.topicKey=topic.value;studyTimer.subject=subject.value;studyTimer.course=course.value;studyTimer.lesson=lesson.value;};
+ mode.onchange=()=>timerSetMode(mode.value);
+ mins.onchange=()=>{timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;studyTimer.minutes=Math.max(1,Math.min(240,Number(mins.value)||90));studyTimer.remaining=studyTimer.minutes*60;timerDisplay();};
+ [topic,subject,course,lesson].forEach(x=>{x.addEventListener("change",upd);x.addEventListener("input",upd);});
+ document.getElementById("timerStart").onclick=timerStart;
+ document.getElementById("timerPause").onclick=timerPause;
+ document.getElementById("timerReset").onclick=timerReset;
+ document.getElementById("timerFinish").onclick=()=>{
+  if(studyTimer.running)timerUpdateFromClock();
+  timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;
+  if(studyTimer.mode==="study"&&timerRecordStudy()){
+   studyTimer.remaining=studyTimer.minutes*60;timerDisplay();
+   const s=document.getElementById("timerStatus");if(s)s.textContent="Sessão salva";
+  }else if(studyTimer.mode!=="study"){studyTimer.remaining=studyTimer.minutes*60;timerDisplay();}
+ };
+ const popout=document.getElementById("timerPopout");if(popout)popout.onclick=openTimerPip;
+ timerDisplay();
+}function dailyStudyMinutes(){const d=localISODate(new Date());return data.sessions.filter(s=>s.date===d).reduce((n,s)=>n+(Number(s.minutes)||0),0);}
+function timerHtml(){return '<div class="timer-page"><div class="timer-intro"><div><div class="metric-label">SUA CENTRAL DE FOCO</div><h2>Timer de estudo</h2><p>Blocos de 90 minutos, pausas curtas e pausa longa, sem misturar descanso com horas líquidas.</p></div><div class="timer-today"><span>TEMPO LÍQUIDO REGISTRADO</span><strong>'+dailyStudyMinutes()+'</strong><small>minutos hoje</small></div></div><div class="card timer-main"><select id="timerMode" hidden><option value="study">Estudo</option><option value="short">Pausa curta</option><option value="long">Pausa longa</option></select><div class="timer-mode-row"><button type="button" data-timer-preset="study" class="'+(studyTimer.mode==="study"?"active":"")+'">Estudo · 90 min</button><button type="button" data-timer-preset="short" class="'+(studyTimer.mode==="short"?"active":"")+'">Pausa curta · 15 min</button><button type="button" data-timer-preset="long" class="'+(studyTimer.mode==="long"?"active":"")+'">Pausa longa · 30 min</button></div><div class="timer-clock" id="timerClock">90:00</div><div class="timer-progress"><span id="timerProgress"></span></div><div class="timer-status" id="timerStatus">Pronto para começar</div><div class="timer-settings"><div class="field"><label for="timerMinutes">Duração personalizada (minutos)</label><input id="timerMinutes" type="number" min="1" max="240" value="'+studyTimer.minutes+'"></div><div class="field"><label for="timerTopic">Tópico do edital</label><select id="timerTopic"><option value="">Estudo geral</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label for="timerSubject">Disciplina (se não vincular tópico)</label><select id="timerSubject">'+subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("")+'<option value="rev">Revisão</option></select></div><div class="field"><label for="timerCourse">Curso / professor</label><input id="timerCourse" placeholder="Ex.: Biblioteconomia IFG — Wesley Leite"></div><div class="field full"><label for="timerLesson">Aula / PDF / páginas</label><input id="timerLesson" placeholder="Ex.: Aula 03 · PDF páginas 10–20"></div></div><div class="timer-buttons"><button class="mini-action secondary" id="timerPopout" type="button">Flutuar</button><button class="primary" id="timerStart">Iniciar / retomar</button><button class="mini-action secondary" id="timerPause">Pausar</button><button class="mini-action secondary" id="timerReset">Reiniciar</button><button class="mini-action" id="timerFinish">Finalizar e salvar</button></div></div><div class="grid two-col timer-info"><div class="card"><h3 class="card-title">Como funciona</h3><p>O tempo só conta enquanto o timer está rodando. Pausar interrompe a contagem; ao finalizar, apenas os minutos efetivamente estudados entram no diário e na meta líquida.</p><p>Pausas de 15 e 30 minutos não entram nas horas estudadas.</p></div><div class="card"><h3 class="card-title">Sua rotina</h3><div class="progress-row"><span>Blocos de estudo</span><strong>4 × 90 min</strong></div><div class="progress-row"><span>Pausas curtas</span><strong>2 × 15 min</strong></div><div class="progress-row"><span>Pausa longa / almoço</span><strong>30 min</strong></div></div></div></div>';}
+function renderTimer(){document.getElementById("viewRoot").innerHTML=planningTabsHtml()+headerSection("Timer","Inicie uma sessão, vincule-a a um tópico e continue navegando pelo painel enquanto o cronômetro roda.")+timerHtml();bindTimer();document.querySelectorAll("[data-timer-preset]").forEach(b=>b.onclick=()=>timerSetMode(b.dataset.timerPreset));}
 function planningTabsHtml(){
  return '<div class="subnav"><button class="subnav-item '+(planningTab==="integrated"?"active":"")+'" data-planning-tab="integrated">Agenda integrada</button><button class="subnav-item '+(planningTab==="calendar"?"active":"")+'" data-planning-tab="calendar">Calendário IFG</button><button class="subnav-item '+(planningTab==="timer"?"active":"")+'" data-planning-tab="timer">Timer</button></div>';
 }
