@@ -101,11 +101,11 @@ const weekly = [
  ["Quinta",["Conhecimentos Específicos","Legislação","Conhecimentos Específicos","RLM"]],
  ["Sexta",["Conhecimentos Específicos","Português","Conhecimentos Específicos","Revisão semanal"]]
 ];
-const defaultData = {checks:{},sessions:[]};
+const defaultData = {checks:{},sessions:[],dayStatus:{}};
 let data = loadData();
 let currentView = "overview";
 let selectedSubject = "all";
-function loadData(){try{return Object.assign({checks:{},sessions:[]},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));}catch(e){return {checks:{},sessions:[]};}}
+function loadData(){try{return Object.assign({checks:{},sessions:[],dayStatus:{}},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));}catch(e){return {checks:{},sessions:[],dayStatus:{}};}}
 function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300);}
@@ -120,6 +120,22 @@ function subjectPct(id){const s=subjects.find(x=>x.id===id);return pct(subjectDo
 function localISODate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day;}
 function parseISODate(v){const p=v.split("-").map(Number);return new Date(p[0],p[1]-1,p[2]);}
 function topicKey(id,i){return id+"-"+i;}
+function dayTaskId(item){return item.task.kind==="topic"?item.task.key:"review-"+item.date+"-"+item.block;}
+function dailyGoalHtml(plan){
+ const today=localISODate(new Date()),items=plan.plan.filter(x=>x.date===today),status=data.dayStatus[today]||{};
+ const done=items.filter(x=>status[dayTaskId(x)]==="done").length,missed=items.filter(x=>status[dayTaskId(x)]==="missed").length;
+ let html='<div class="card daily-goal"><div class="daily-goal-head"><div><div class="metric-label">META DE HOJE</div><h2 class="card-title">Seu ritmo de hoje</h2><p class="small-note">A meta reinicia automaticamente a cada novo dia; o histórico fica guardado.</p></div><div class="daily-count"><strong>'+done+'/'+items.length+'</strong><span>blocos feitos</span></div></div>';
+ if(!items.length) html+='<div class="empty">Hoje não há blocos programados. Aproveite a pausa ou consulte o próximo dia de estudo.</div>';
+ else {
+  html+='<div class="daily-progress"><span style="width:'+(done/items.length*100)+'%"></span></div><div class="daily-summary">'+(done*1.5).toLocaleString("pt-BR")+'h concluídas de 6h · '+(items.length-done)+' blocos restantes'+(missed?' · '+missed+' não realizados':'')+'</div><div class="daily-task-list">';
+  items.forEach(x=>{
+   const id=dayTaskId(x),st=status[id]||"",t=x.task,sub=subjects.find(z=>z.id===t.subject);
+   html+='<div class="daily-task"><div class="daily-task-info"><strong>Bloco '+x.block+' · '+esc(t.title)+'</strong><small>'+(sub?sub.name:"Revisão e questões")+' · 90 min</small></div><div class="daily-task-actions">'+(st==="done"?'<span class="status-done">Feito ✓</span>':st==="missed"?'<span class="status-late">Não realizado</span>':'<button class="mini-action" data-day-action="done" data-day-id="'+id+'" data-day-date="'+today+'">Concluí</button><button class="mini-action secondary" data-day-action="missed" data-day-id="'+id+'" data-day-date="'+today+'">Não fiz</button>')+'</div></div>';
+  });
+  html+='</div>';
+ }
+ return html+'</div>';
+}
 function topicLabel(id,i){const sub=subjects.find(x=>x.id===id);return sub?sub.topics[i]:"";}
 function completedFromDiary(){data.sessions.forEach(x=>{if(x.topicKey)data.checks[x.topicKey]=true;});}
 function allTopicQueue(){
@@ -166,7 +182,7 @@ function buildDynamicPlan(){
    plan.push({date,block:b+1,task});
   }
  });
- return {days,slots,queue,plan,studySlots,overdue};
+ return {days,slots,queue,plan,studySlots,overdue,todayTasks:plan.filter(x=>x.date===localISODate(new Date()))};
 }
 function headerSection(title,desc){return '<div class="section-head"><div><h2>'+title+'</h2><p>'+desc+'</p></div></div>';}
 function renderOverview(){
@@ -177,6 +193,7 @@ function renderOverview(){
  '<div class="card"><div class="metric-label">HORAS REGISTRADAS</div><div class="metric-value">'+hours.toFixed(1).replace(".",",")+'h</div><div class="metric-note">Meta: 6h líquidas por dia</div></div>'+
  '<div class="card"><div class="metric-label">QUESTÕES RESOLVIDAS</div><div class="metric-value">'+q+'</div><div class="metric-note">'+correctQuestions()+' acertos registrados</div></div>'+
  '<div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+remaining+'</div><div class="metric-note">Recalculados pelo checklist</div></div></div>';
+ html+=dailyGoalHtml(plan);
  html+='<div class="grid two-col"><div class="card"><h2 class="card-title">Progresso por disciplina</h2><div class="subject-list">';
  subjects.forEach(s=>{const n=subjectPct(s.id);html+='<div><div class="subject-line"><span>'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</span><div class="bar"><span style="width:'+n+'%"></span></div><strong>'+n+'%</strong></div></div>';});
  html+='</div></div><div class="card"><h2 class="card-title">Seu plano de preparação</h2><div class="callout"><strong>6 horas líquidas · segunda a sexta</strong><p>Quatro blocos de 90 minutos, com pausas de 15 min, 30 min para almoço e 15 min.</p></div><div class="progress-row"><span>Prova objetiva</span><strong>14/02/2027</strong></div><div class="progress-row"><span>Próximo dia planejado</span><strong>'+(plan.days[0]?plan.days[0].split("-").reverse().join("/"):"Sem dias disponíveis")+'</strong></div><div class="progress-row"><span>Blocos disponíveis até a prova</span><strong>'+plan.slots+'</strong></div><p class="small-note">O planejamento é recalculado com base nos tópicos ainda pendentes. Fins de semana e feriados nacionais de 25/12 e 01/01 ficam fora da rotina.</p></div></div>';
@@ -189,6 +206,7 @@ function renderSchedule(){
  const dynamic=buildDynamicPlan(),today=localISODate(new Date());
  let html=headerSection("Cronograma dinâmico","A agenda abaixo é recalculada a partir dos tópicos que ainda não foram concluídos. Ao concluir um assunto, os próximos ocupam os espaços liberados.");
  html+='<div class="grid metrics schedule-metrics"><div class="card"><div class="metric-label">TÓPICOS CONCLUÍDOS</div><div class="metric-value">'+checkedCount()+'</div><div class="metric-note">De '+allTopics()+' do edital</div></div><div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+dynamic.queue.length+'</div></div><div class="card"><div class="metric-label">CONTEÚDOS ATRASADOS</div><div class="metric-value">'+dynamic.overdue+'</div></div><div class="card"><div class="metric-label">BLOCOS DISPONÍVEIS</div><div class="metric-value">'+dynamic.slots+'</div></div><div class="card"><div class="metric-label">DIAS DE ESTUDO</div><div class="metric-value">'+dynamic.days.length+'</div><div class="metric-note">6h por dia útil</div></div></div>';
+ html+=dailyGoalHtml(dynamic);
  if(!dynamic.days.length)html+='<div class="empty">Não há dias de estudo disponíveis antes da prova. Consulte o histórico e a revisão final.</div>';
  const grouped={};dynamic.plan.forEach(x=>(grouped[x.date]??=[]).push(x));
  html+='<div class="dynamic-days">';
@@ -247,6 +265,13 @@ function render(){
  window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{currentView=b.dataset.view;render();}));
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-day-action]");if(!b)return;
+ const date=b.dataset.dayDate,id=b.dataset.dayId,action=b.dataset.dayAction;
+ data.dayStatus[date]=data.dayStatus[date]||{};data.dayStatus[date][id]=action;
+ if(action==="done"&&id.indexOf("review-")!==0)data.checks[id]=true;
+ saveData();render();
+});
 document.getElementById("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ifg-bibliotecario-dados.json";a.click();URL.revokeObjectURL(a.href);toast("Arquivo de backup exportado.");});
 document.getElementById("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=JSON.parse(reader.result);if(!imported||typeof imported!=="object"||!imported.checks||!Array.isArray(imported.sessions))throw new Error("Formato inválido");data=imported;saveData();render();toast("Dados importados.");}catch(err){toast("Não foi possível importar esse arquivo.");}};reader.readAsText(file);e.target.value="";});
 render();
