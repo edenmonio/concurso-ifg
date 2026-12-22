@@ -540,3 +540,15 @@ body{
   letter-spacing:0!important;
   text-transform:none!important;
 }
+
+
+/* Timer do topo: leitura passiva e atalho para a página completa */
+.global-timer{gap:10px}
+.global-timer-readout{min-width:58px}
+.global-timer-readout strong{font-size:14px;letter-spacing:.02em}
+.global-timer .btn{font-size:12px;padding:8px 11px}
+@media(max-width:650px){
+ .global-timer{gap:7px}
+ .global-timer-readout strong{font-size:12px}
+ .global-timer .btn{font-size:10px;padding:6px 8px}
+}
