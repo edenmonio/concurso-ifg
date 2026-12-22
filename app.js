@@ -1072,13 +1072,32 @@ function renderDiary(){
 }
 
 let calendarCursor=new Date();let calendarMode="month";
+function exportNotebookDoc(){
+ const notes=(data.notes||[]).slice().reverse();
+ const formatDate=value=>{if(!value)return "Data não informada";const parts=String(value).split("-");return parts.length===3?parts.reverse().join("/"):String(value);};
+ const records=notes.map((note,index)=>{
+  const parts=String(note.topicKey||"").split("-"),subject=subjects.find(item=>item.id===parts[0]),topic=parts.length>1?topicLabel(parts[0],Number(parts[1])):"";
+  const title=String(note.title||"Anotação "+(index+1));
+  return '<article class="note"><h2>'+esc(title)+'</h2><p class="meta">'+esc(subject?subject.name:"Disciplina não identificada")+(topic?' · '+esc(topic):"")+' · '+esc(formatDate(note.date))+'</p><div class="body">'+esc(note.body||"")+'</div></article>';
+ }).join("");
+ const html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Caderno de estudos — IFG</title><style>body{font-family:Arial,sans-serif;color:#202735;line-height:1.55;margin:2.2cm}h1{font-size:20pt;margin:0 0 5pt;color:#173b68}h2{font-size:13pt;margin:0 0 5pt;color:#244b78}p{margin:4pt 0 9pt}.intro{color:#667386;font-size:9pt;margin-bottom:22pt}.meta{font-size:9.5pt;color:#5c6878;margin:0 0 12pt}.note{page-break-inside:avoid;border-bottom:1px solid #dce3eb;padding:0 0 15pt;margin:0 0 18pt}.body{font-size:11pt;white-space:pre-wrap;overflow-wrap:anywhere}.empty{color:#667386;font-style:italic}</style></head><body><h1>Caderno de estudos</h1><p class="intro">Concurso IFG · Bibliotecário-Documentalista · Exportado em '+esc(formatDate(localISODate(new Date())))+' · '+notes.length+' anotação(ões)</p>'+(records||'<p class="empty">Nenhuma anotação registrada no Caderno.</p>')+'</body></html>';
+ try{
+  const blob=new Blob(["\ufeff",html],{type:"application/msword;charset=utf-8"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="caderno-de-estudos-ifg-"+localISODate(new Date())+".doc";
+  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast("Caderno exportado em .doc · "+notes.length+" anotação(ões).");
+ }catch(error){console.error("Falha ao exportar o Caderno:",error);toast("Não foi possível exportar o Caderno.");}
+}
 function renderNotebook(){
  let html=studyTabsHtml()+headerSection("Caderno de estudos","Resumos e anotações ligados aos tópicos do edital; ficam guardados mesmo após a conclusão do conteúdo.");
+ html+='<div class="notebook-export-row"><span>Guarde uma cópia legível de todas as anotações.</span><button type="button" class="btn-quiet" id="exportNotebookDoc">Exportar Caderno (.doc)</button></div>';
  html+='<div class="card"><form id="noteForm" class="form-grid"><div class="field"><label>Conteúdo do edital</label><select name="topicKey" required><option value="">Selecione</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label>Título</label><input name="title" placeholder="Ex.: Resumo da aula 02"></div><div class="field full"><label>Resumo / anotações</label><textarea name="body" rows="8" required placeholder="Escreva seu resumo, dúvidas e pontos para revisar..."></textarea></div><div class="field full"><button class="primary" type="submit">Salvar no caderno</button></div></form></div>';
  html+=headerSection("Anotações salvas","Seu caderno não depende do cronograma ativo.");
  const savedNotes=data.notes.map((n,i)=>({note:n,index:i})).reverse();
  html+='<div class="notebook-list">'+(savedNotes.length?savedNotes.map(({note:n,index})=>'<article class="note-card"><div class="note-card-head"><div><h3>'+esc(n.title||"Anotação")+'</h3><div class="course-meta">'+esc(n.date)+' · '+esc(topicLabel(n.topicKey.split("-")[0],Number(n.topicKey.split("-")[1])))+'</div></div><button type="button" class="note-delete" data-note-delete="'+index+'" aria-label="Excluir anotação">Excluir</button></div><p>'+esc(n.body)+'</p></article>').join(""):'<div class="empty">Nenhuma anotação ainda.</div>')+'</div>';
  document.getElementById("viewRoot").innerHTML=html;
+ document.getElementById("exportNotebookDoc").addEventListener("click",exportNotebookDoc);
  document.getElementById("noteForm").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);data.notes.push({id:"note-"+Date.now(),topicKey:f.get("topicKey"),title:f.get("title")||"",body:f.get("body"),date:localISODate(new Date())});saveData();renderNotebook();toast("Anotação salva.");});
  document.querySelectorAll("[data-note-delete]").forEach(button=>button.addEventListener("click",()=>{
   const index=Number(button.dataset.noteDelete);
