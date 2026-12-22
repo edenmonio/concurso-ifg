@@ -333,15 +333,15 @@ function calendarDay(date,month){
  return '<div class="calendar-day '+(date.getMonth()!==month?'muted ':'')+(iso===localISODate(new Date())?'today':'')+'"><strong>'+date.getDate()+'</strong>'+planned.map(x=>'<span class="calendar-event planned">Previsto: '+esc(topicLabel(x[0].split("-")[0],Number(x[0].split("-")[1])))+'</span>').join("")+actual.map(s=>'<span class="calendar-event actual">Feito: '+esc(s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):s.lesson||"Estudo")+(s.pageStart&&s.pageEnd?' · p.'+s.pageStart+'–'+s.pageEnd:'')+'</span>').join("")+'</div>';
 }
 function renderCalendar(){
- const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth(),first=new Date(y,m,1),offset=(first.getDay()+6)%7;
+ const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth(),first=new Date(y,m,1),offset=first.getDay();
  let html=headerSection("Calendário de estudos","Compare os assuntos previstos com as sessões realmente registradas. O histórico real não muda quando o cronograma é reorganizado.");
  html+='<div class="calendar-toolbar"><div><button id="calPrev">‹</button> <button id="calNext">›</button> <button id="calToday">Hoje</button></div><h2>'+calendarCursor.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})+'</h2><div><button data-cal-mode="month">Mês</button> <button data-cal-mode="week">Semana</button></div></div><div class="calendar-legend"><span>🟨 Planejado</span><span>🟩 Estudado</span></div>';
  if(calendarMode==="month"){
-  const cells=[];for(let i=0;i<offset;i++)cells.push(new Date(y,m,1-i));for(let d=1;d<=new Date(y,m+1,0).getDate();d++)cells.push(new Date(y,m,d));while(cells.length%7)cells.push(new Date(y,m+1,cells.length-offset-new Date(y,m+1,0).getDate()+1));
-  html+='<div class="calendar-grid">'+["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(x=>'<div class="calendar-weekday">'+x+'</div>').join("")+cells.map(d=>calendarDay(d,m)).join("")+'</div>';
+  const cells=[],gridStart=new Date(y,m,1-offset),totalDays=new Date(y,m+1,0).getDate(),cellCount=Math.ceil((offset+totalDays)/7)*7;for(let i=0;i<cellCount;i++){const d=new Date(gridStart);d.setDate(gridStart.getDate()+i);cells.push(d);}
+  html+='<div class="calendar-grid">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(x=>'<div class="calendar-weekday">'+x+'</div>').join("")+cells.map(d=>calendarDay(d,m)).join("")+'</div>';
  }else{
-  const d=new Date(calendarCursor);d.setDate(d.getDate()-(d.getDay()+6)%7);
-  html+='<div class="calendar-grid">'+["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(x=>'<div class="calendar-weekday">'+x+'</div>').join("")+Array.from({length:7},(_,i)=>{const v=new Date(d);v.setDate(d.getDate()+i);return calendarDay(v,m);}).join("")+'</div>';
+  const d=new Date(calendarCursor);d.setDate(d.getDate()-d.getDay());
+  html+='<div class="calendar-grid">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(x=>'<div class="calendar-weekday">'+x+'</div>').join("")+Array.from({length:7},(_,i)=>{const v=new Date(d);v.setDate(d.getDate()+i);return calendarDay(v,m);}).join("")+'</div>';
  }
  html+=headerSection("Sessões registradas no mês","Detalhes completos do que foi estudado.");
  const rows=data.sessions.filter(s=>{const d=parseISODate(s.date);return d.getFullYear()===y&&d.getMonth()===m;});
@@ -372,15 +372,6 @@ function recommendedCoursesForTopic(sid,topic){
  return [main,...relevant].filter(Boolean);
 }
 
-const renderSyllabusBase=renderSyllabus;
-function renderSyllabus(){
- renderSyllabusBase();
- document.querySelectorAll("[data-check]").forEach(input=>{
-  const key=input.dataset.check,sid=key.split("-")[0],idx=Number(key.split("-")[1]);
-  const mapped=recommendedCoursesForTopic(sid,topicLabel(sid,idx)),label=input.closest("label");
-  if(mapped.length&&label)label.insertAdjacentHTML("afterend",'<div class="course-map"><b>Curso indicado:</b> '+mapped.map(c=>esc(c.title)+' — '+esc(c.teacher)).join(" · ")+'</div>');
- });
-}
 function render(){
  const root=document.getElementById("viewRoot");
  if(currentView==="overview")renderOverview();
