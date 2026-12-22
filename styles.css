@@ -581,3 +581,37 @@ body{
  background:#fff0f3;
  border-color:#d9a9b6;
 }
+
+/* Exportação do Caderno de estudos em Word */
+#viewRoot .notebook-export-row{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ margin:0 0 16px;
+ padding:12px 15px;
+ border:1px solid var(--line,#dfe5ed);
+ border-radius:12px;
+ background:#fff;
+}
+#viewRoot .notebook-export-row span{
+ color:var(--muted,#667386);
+ font-size:12px;
+ line-height:1.4;
+}
+#viewRoot .notebook-export-row button{
+ flex:0 0 auto;
+ border:1px solid #cbd8e8;
+ border-radius:8px;
+ background:#f5f8fc;
+ color:#234b78;
+ padding:8px 12px;
+ font:inherit;
+ font-size:12px;
+ font-weight:750;
+ cursor:pointer;
+}
+#viewRoot .notebook-export-row button:hover{background:#eaf1f9}
+@media(max-width:600px){
+ #viewRoot .notebook-export-row{align-items:flex-start;flex-direction:column}
+}
