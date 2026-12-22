@@ -353,6 +353,25 @@ function renderCalendar(){
  document.querySelectorAll("[data-cal-mode]").forEach(b=>b.onclick=()=>{calendarMode=b.dataset.calMode;renderCalendar();});
 }
 
+
+function openPdfDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open("ifg-study-files",1);r.onupgradeneeded=()=>r.result.createObjectStore("pdfs",{keyPath:"id"});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+function renderCourses(){
+ let html=headerSection("Cursos, aulas e PDFs","Cursos selecionados e materiais anexados. Os PDFs ficam neste navegador, não no repositório público.");
+ html+='<div class="filters"><button class="filter-btn active" data-course-filter="all">Todos</button>'+subjects.map(s=>'<button class="filter-btn" data-course-filter="'+s.id+'">'+s.name+'</button>').join("")+'</div><div class="stack">';
+ courses.forEach((c,i)=>{const files=data.pdfs.filter(p=>p.courseTitle===c.title);html+='<article class="course-card" data-course="'+c.subject+'"><h3>'+esc(c.title)+'</h3><div class="course-meta">'+esc(c.teacher)+' · '+c.type+'</div><details><summary>Índice ('+c.chapters.length+')</summary><ul>'+c.chapters.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></details><div class="pdf-panel"><b>PDFs deste curso</b><input type="file" accept=".pdf,application/pdf" data-pdf-upload="'+i+'"><div class="pdf-list">'+(files.length?files.map(p=>'<div class="pdf-item"><span>'+esc(p.name)+'<br><small>'+esc(p.module||"Aula não informada")+'</small></span><span><button data-pdf-open="'+p.id+'">Abrir</button> <button data-pdf-remove="'+p.id+'">Excluir</button></span></div>').join(""):'<small>Nenhum PDF anexado.</small>')+'</div></div></article>';});
+ html+='</div><p class="footnote">Os arquivos ficam no armazenamento deste navegador/dispositivo. O backup JSON preserva os vínculos, mas não contém os PDFs; mantenha os originais guardados.</p>';
+ document.getElementById("viewRoot").innerHTML=html;
+ document.querySelectorAll("[data-course-filter]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-course-filter]").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll("[data-course]").forEach(card=>card.style.display=(b.dataset.courseFilter==="all"||card.dataset.course===b.dataset.courseFilter)?"block":"none");});
+ document.querySelectorAll("[data-pdf-upload]").forEach(input=>input.onchange=async()=>{const file=input.files[0];if(!file)return;if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){toast("Escolha um PDF.");return;}const c=courses[Number(input.dataset.pdfUpload)],module=prompt("Módulo ou aula (opcional):",""),id="pdf-"+Date.now();try{const db=await openPdfDB();await new Promise((resolve,reject)=>{const tx=db.transaction("pdfs","readwrite");tx.objectStore("pdfs").put({id,blob:file});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});data.pdfs.push({id,name:file.name,courseTitle:c.title,subject:c.subject,module:module||"",size:file.size});saveData();renderCourses();toast("PDF anexado.");}catch(e){toast("Não foi possível guardar o PDF.");}});
+ document.querySelectorAll("[data-pdf-open]").forEach(b=>b.onclick=async()=>{const db=await openPdfDB(),blob=await new Promise(resolve=>{const r=db.transaction("pdfs").objectStore("pdfs").get(b.dataset.pdfOpen);r.onsuccess=()=>resolve(r.result?.blob);});if(blob)window.open(URL.createObjectURL(blob),"_blank","noopener");else toast("PDF não encontrado neste navegador.");});
+ document.querySelectorAll("[data-pdf-remove]").forEach(b=>b.onclick=async()=>{if(!confirm("Excluir este PDF do painel?"))return;const db=await openPdfDB();await new Promise(resolve=>{const tx=db.transaction("pdfs","readwrite");tx.objectStore("pdfs").delete(b.dataset.pdfRemove);tx.oncomplete=resolve;});data.pdfs=data.pdfs.filter(p=>p.id!==b.dataset.pdfRemove);saveData();renderCourses();});
+}
+function recommendedCoursesForTopic(sid,topic){
+ const main=courses.find(c=>c.subject===sid&&c.type==="Principal"),extras=courses.filter(c=>c.subject===sid&&c.type==="Complementar"),t=topic.toLowerCase();
+ const relevant=extras.filter(c=>{const h=(c.title+" "+c.chapters.join(" ")).toLowerCase();return (t.includes("index")&&h.includes("index"))||(t.includes("catalog")&&h.includes("catalog"))||(t.includes("tesauro")&&h.includes("tesauro"))||(t.includes("argument")&&h.includes("argument"))||(sid==="leg"&&((t.includes("11.892")&&h.includes("11.892"))||(t.includes("9.394")&&h.includes("9.394"))||(t.includes("11.091")&&h.includes("11.091"))||(t.includes("constituição")&&h.includes("constituição"))))||(sid==="port"&&t.includes("interpretação")&&h.includes("interpretação"));});
+ return [main,...relevant].filter(Boolean);
+}
+
 function render(){
  const root=document.getElementById("viewRoot");
  if(currentView==="overview")renderOverview();
