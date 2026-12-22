@@ -714,8 +714,9 @@ async function openTimerPip(){
  }
  if(timerPipWindow&&!timerPipWindow.closed){timerPipWindow.focus();return;}
  try{
-  const pip=await documentPictureInPicture.requestWindow({width:380,height:185,preferInitialWindowPlacement:true});
-  timerPipWindow=pip;timerPipCompact=false;
+  const compactWindow=timerPipCompact;
+  const pip=await documentPictureInPicture.requestWindow({width:compactWindow?190:380,height:compactWindow?190:185,preferInitialWindowPlacement:true});
+  timerPipWindow=pip;
   pip.document.title="Timer de estudos · IFG";
   pip.document.documentElement.lang="pt-BR";
   pip.document.head.innerHTML='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Timer de estudos</title><style>'+
@@ -726,14 +727,14 @@ async function openTimerPip(){
   pip.document.getElementById("pipToggle").addEventListener("click",()=>{if(studyTimer.running)timerPause();else if(studyTimer.remaining>0)timerStart();});
   pip.document.getElementById("pipReset").addEventListener("click",timerPipReturnToPicker);
   pip.addEventListener("pagehide",()=>{
-   timerPipWindow=null;timerPipCompact=false;
+   timerPipWindow=null;
    if(studyTimer.running)timerStartTicker();
    timerDisplay();
   },{once:true});
   if(studyTimer.running)timerStartTicker();
   timerDisplay();
  }catch(error){
-  timerPipWindow=null;timerPipCompact=false;
+  timerPipWindow=null;
   toast("Não foi possível abrir a janela flutuante. Tente novamente pelo botão Flutuar.");
  }
 }
