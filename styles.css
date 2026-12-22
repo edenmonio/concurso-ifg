@@ -48,3 +48,10 @@
 .mini-action{border:1px solid var(--accent);border-radius:7px;background:var(--accent);color:white;padding:6px 9px;font-size:10px;font-weight:700;cursor:pointer}
 .mini-action.secondary{background:white;color:#8b6a4a;border-color:#e6d9ca}
 @media(max-width:650px){.daily-task{align-items:flex-start;flex-direction:column}.daily-task-actions{align-self:flex-end}.daily-goal-head{gap:8px}}
+
+/* Diário de estudo: progresso e conclusão */
+.finish-topic{display:flex;align-items:center;gap:11px;padding:13px 15px;border:1px solid #b9d8ce;border-radius:10px;background:#f2f8f5;cursor:pointer}
+.finish-topic input{width:18px;height:18px;accent-color:#269879}
+.finish-topic span{display:grid;gap:3px}
+.finish-topic strong{font-size:13px;color:#285e50}
+.finish-topic small{font-size:11px;color:#71818a}
