@@ -165,7 +165,8 @@ function buildDynamicPlan(){
   if(dow!==0&&dow!==6&&!holidays.has(iso))days.push(iso);
  }
  const slots=days.length*4, queue=topicQueue();
- const overdue=queue.filter(t=>(data.initialDueDates[t.key]||"9999-12-31")<localISODate(new Date())).length;
+ const todayISO=localISODate(new Date());
+ const overdue=queue.filter(t=>(data.initialDueDates[t.key]||"9999-12-31")<todayISO||Object.entries(data.dayStatus||{}).some(([date,status])=>date<todayISO&&status[t.key]==="missed")).length;
  const reserveSlots=Math.min(Math.floor(slots*.2),Math.max(0,slots-queue.length));
  const studySlots=slots-reserveSlots;
  const topicAt={};
