@@ -344,3 +344,41 @@ h3,.subject-card h3,.course-card h3,.note-card h3{font-size:16px}
 .sidebar-foot-heading .side-dot{margin:0;flex:0 0 7px;background:#6e9c8e}
 .sidebar-foot p{margin:6px 0 0;color:#7a8997;font-size:11px;line-height:1.55}
 .sidebar-foot strong{color:#52677e;font-weight:750}
+
+
+/* Exportar e importar: mesmo tratamento tipográfico e alinhamento */
+header.topbar .top-actions > .top-control{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  min-height:38px !important;
+  padding:9px 12px !important;
+  box-sizing:border-box !important;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif !important;
+  font-size:13px !important;
+  font-style:normal !important;
+  font-weight:650 !important;
+  line-height:1.2 !important;
+  letter-spacing:0 !important;
+  text-transform:none !important;
+  white-space:nowrap !important;
+  vertical-align:middle !important;
+}
+header.topbar .top-actions > .top-control.file-btn{cursor:pointer}
+header.topbar .top-actions > .top-control.file-btn input{display:none}
+
+/* Informação de armazenamento também continua visível no rodapé da lateral
+   quando a navegação fica compacta em telas menores. */
+@media(max-width:820px){
+  .sidebar{overflow-y:auto}
+  .sidebar-foot{
+    display:block !important;
+    margin-top:14px;
+    padding:12px 4px 0;
+    border-top:1px solid var(--line);
+  }
+  .sidebar-foot p{display:none}
+}
+@media(max-width:650px){
+  .sidebar-foot{display:none !important}
+}
