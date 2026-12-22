@@ -92,7 +92,11 @@ const courses = [
  {subject:"leg",title:"Lei 11.892/2008 e Lei 9.394/1996 para IFG",teacher:"Leandro Thomazini e Carla Abreu",type:"Complementar",chapters:["Lei 11.892/2008 — Institutos Federais","Lei 9.394/1996 — LDB"]},
  {subject:"leg",title:"Plano de Carreira dos Cargos Técnico-Administrativos em Educação",teacher:"Curso IF Sudeste-MG · Estratégia",type:"Complementar",chapters:["Lei 11.091/2005 — Plano de Carreira dos TAE"]},
  {subject:"info",title:"Noções de Informática para IFG (Bibliotecário-Documentalista)",teacher:"Diego Carvalho",type:"Principal",chapters:["Internet","Intranet e extranet","E-mail, Outlook e Thunderbird","Segurança da informação","Malware, ataques e golpes","Dispositivos de armazenamento","Excel","Word","PowerPoint","Windows 11","Linux","Hardware","Software livre e proprietário","Microsoft Access"]},
- {subject:"info",title:"Passo Estratégico de Informática para Institutos Federais",teacher:"Diego Carvalho",type:"Complementar",chapters:["Usar como reforço para Windows 10/11, navegadores, Office 365 e LibreOffice 7; conferir os PDFs/aulas disponíveis no curso."]}
+ {subject:"info",title:"Passo Estratégico de Informática para Institutos Federais",teacher:"Diego Carvalho",type:"Complementar",chapters:["Usar como reforço para Windows 10/11, navegadores, Office 365 e LibreOffice 7; conferir os PDFs/aulas disponíveis no curso."]},
+ {subject:"esp",title:"Conhecimentos Específicos para UFG (Bibliotecário-Documentalista)",teacher:"Wesley Leite",type:"Complementar",chapters:["Organização da informação, representação descritiva e temática, indexação, serviços e gestão de bibliotecas. Conferir o índice disponível no curso."]},
+ {subject:"esp",title:"Conhecimentos Específicos para SUFRAMA (Bibliotecário)",teacher:"Wesley Leite",type:"Complementar",chapters:["Biblioteconomia e Ciência da Informação, organização e tratamento da informação, fontes e serviços. Conferir o índice disponível no curso."]},
+ {subject:"rlm",title:"Raciocínio Lógico-Matemático para MP-GO",teacher:"Estratégia Concursos",type:"Complementar",chapters:["Lógica proposicional, argumentação, conjuntos, análise combinatória e probabilidade."]},
+ {subject:"leg",title:"Legislação e Ética na Administração Pública para IFG",teacher:"Tiago Zanolla",type:"Complementar · Pré-edital",chapters:["Lei 8.112/1990, Decreto 1.171/1994, ética no serviço público e legislação administrativa. Conferir a cobertura de cada norma no PDF do curso."]}
 ];
 const weekly = [
  ["Segunda",["Conhecimentos Específicos","Português","Conhecimentos Específicos","Legislação"]],
@@ -368,7 +372,7 @@ function renderCourses(){
 }
 function recommendedCoursesForTopic(sid,topic){
  const main=courses.find(c=>c.subject===sid&&c.type==="Principal"),extras=courses.filter(c=>c.subject===sid&&c.type==="Complementar"),t=topic.toLowerCase();
- const relevant=extras.filter(c=>{const h=(c.title+" "+c.chapters.join(" ")).toLowerCase();return (t.includes("index")&&h.includes("index"))||(t.includes("catalog")&&h.includes("catalog"))||(t.includes("tesauro")&&h.includes("tesauro"))||(t.includes("argument")&&h.includes("argument"))||(sid==="leg"&&((t.includes("11.892")&&h.includes("11.892"))||(t.includes("9.394")&&h.includes("9.394"))||(t.includes("11.091")&&h.includes("11.091"))||(t.includes("constituição")&&h.includes("constituição"))))||(sid==="port"&&t.includes("interpretação")&&h.includes("interpretação"));});
+ const relevant=extras.filter(c=>{const h=(c.title+" "+c.chapters.join(" ")).toLowerCase();return (t.includes("index")&&h.includes("index"))||(t.includes("catalog")&&h.includes("catalog"))||(t.includes("tesauro")&&h.includes("tesauro"))||(t.includes("argument")&&h.includes("argument"))||(sid==="leg"&&((t.includes("11.892")&&h.includes("11.892"))||(t.includes("9.394")&&h.includes("9.394"))||(t.includes("11.091")&&h.includes("11.091"))||(t.includes("constituição")&&h.includes("constituição"))))||(sid==="port"&&t.includes("interpretação")&&h.includes("interpretação"))||(sid==="info"&&h.includes("passo estratégico"))||(sid==="rlm"&&c.title.toLowerCase().includes("mp-go"))||(sid==="leg"&&["8.112","1.171","12.527","13.709","14.133","9.784","8.429"].some(n=>t.includes(n)&&h.includes(n)));});
  return [main,...relevant].filter(Boolean);
 }
 
