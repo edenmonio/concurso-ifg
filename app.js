@@ -636,7 +636,7 @@ function renderSchedule(){
  const ti=document.getElementById("planStartTime");if(ti)ti.addEventListener("change",()=>{data.scheduleStart=ti.value||"08:00";saveData();renderSchedule();});
 }
 function renderSyllabus(){
- let html=headerSection("Edital e acompanhamento","O edital é seu mapa de longo prazo. Cada tópico tem um único espaço para materiais, páginas lidas, aulas, questões e revisões.");
+ let html=headerSection("Edital e acompanhamento","Consulte os conteúdos por disciplina e registre seu avanço em cada tópico.");
  html+='<div class="filters"><button class="filter-btn '+(selectedSubject==="all"?"active":"")+'" data-filter="all">Todas</button>';
  subjects.forEach(s=>{html+='<button class="filter-btn '+(selectedSubject===s.id?"active":"")+'" data-filter="'+s.id+'">'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</button>';});
  html+='</div><div class="stack">';
@@ -645,7 +645,7 @@ function renderSyllabus(){
   s.topics.forEach((t,i)=>{
    const key=topicKey(s.id,i),done=!!data.checks[key],mapped=recommendedCoursesForTopic(s.id,t),parts=(data.materialParts&&data.materialParts[key]||[]);
    const status=topicStatus(key);
-   html+='<div class="syllabus-topic"><label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+esc(t)+'</span></label><div class="syllabus-topic-meta"><span class="topic-status status-'+status.toLowerCase().replace(" ","-")+'">'+status+'</span><button type="button" class="mini-action secondary" data-open-topic="'+key+'">Abrir acompanhamento</button></div>';
+   html+='<div class="syllabus-topic"><label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+esc(t)+'</span></label><div class="syllabus-topic-meta"><span class="topic-status status-'+status.toLowerCase().replace(" ","-")+'">'+status+'</span><button type="button" class="mini-action secondary" data-open-topic="'+key+'">Acompanhar</button></div>';
    if(mapped.length)html+='<div class="course-map"><b>Curso sugerido:</b> '+mapped.map(c=>esc(c.title)+" — "+esc(c.teacher)+" · "+esc(c.type)+" · "+esc(c.stage)).join(" · ")+'</div>';
    html+=topicTrackerHtml({key,title:t})+'</div>';
   });html+='</div>';
