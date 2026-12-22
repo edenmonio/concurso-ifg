@@ -237,7 +237,8 @@ function materialProgress(key,part){
 }
 function topicStatus(key){
  const rows=data.sessions.filter(s=>s.topicKey===key);
- if(data.stages&&data.stages[key]&&data.stages[key].review)return "Revisado";
+ const reviewed=[1,7,30].some(days=>data.reviewChecks&&data.reviewChecks[key+"-"+days]);
+ if(reviewed)return "Revisado";
  if(data.checks&&data.checks[key])return "Estudado";
  if(rows.length)return "Em andamento";
  return "Não iniciado";
@@ -274,8 +275,8 @@ function topicTrackerHtml(t){
  '<div class="field full"><label>Anotações (opcional)</label><textarea name="notes" placeholder="Dúvidas ou pontos para revisar..."></textarea></div>'+
  '<div class="field full"><button class="primary" type="submit">Salvar avanço</button></div></div></form>'+
  (sessions.length?'<div class="tracker-history"><strong>Histórico deste tópico</strong>'+sessions.slice().reverse().slice(0,8).map(s=>'<p><b>'+esc(s.date)+'</b> · '+(s.activityType==="reading"&&s.pageStart&&s.pageEnd?'páginas '+s.pageStart+'–'+s.pageEnd:s.activityType==="video"?(s.videosDone||0)+' videoaula(s)':s.activityType==="questions"?(s.correct||0)+'/'+(s.total||0)+' questões':s.activityType==="review"?'revisão':'sessão de foco')+' · '+(s.minutes||0)+' min'+(s.notes?' · '+esc(s.notes):'')+'</p>').join("")+'</div>':'')+
- '<div class="mastery-panel"><label for="mastery-'+t.key+'">Como está seu domínio deste assunto?</label><select id="mastery-'+t.key+'" data-mastery="'+t.key+'"><option value="">Ainda não avaliei</option><option value="developing" '+(mastery==="developing"?"selected":"")+'>Em desenvolvimento</option><option value="secure" '+(mastery==="secure"?"selected":"")+'>Estou segura(o) no assunto</option></select><small>Essa avaliação é sua e não altera automaticamente a conclusão do tópico.</small></div>'+
- '<div class="stage-checklist"><strong>Outras etapas</strong>'+[["questions","Questões (etapa de estudo)"],["review","Revisão realizada"]].map(([id,label])=>'<label class="stage-check"><input type="checkbox" data-stage="'+t.key+'" data-stage-id="'+id+'" '+((data.stages&&data.stages[t.key]&&data.stages[t.key][id])?"checked":"")+'><span>'+label+'</span></label>').join("")+'</div></details>';
+ '<div class="mastery-panel"><label for="mastery-'+t.key+'">Como está seu domínio deste assunto?</label><select id="mastery-'+t.key+'" data-mastery="'+t.key+'"><option value="">Ainda não avaliei</option><option value="developing" '+(mastery==="developing"?"selected":"")+'>Em desenvolvimento</option><option value="secure" '+(mastery==="secure"?"selected":"")+'>Tenho segurança neste assunto</option></select><small>Essa avaliação é sua e não altera automaticamente a conclusão do tópico.</small></div>'+
+ '</details>';
 }
 
 let studyTimer={mode:"study",minutes:90,remaining:5400,running:false,interval:null,topicKey:"",subject:"esp",course:"",lesson:""};
@@ -416,7 +417,6 @@ function bindTopicTrackers(){
    data.sessions.push(s);saveData();renderSyllabus();toast("Avanço registrado. O histórico e o progresso foram atualizados.");
   });
  });
- document.querySelectorAll("[data-stage]").forEach(c=>c.addEventListener("change",()=>{const key=c.dataset.stage,id=c.dataset.stageId;data.stages=data.stages||{};data.stages[key]=data.stages[key]||{};data.stages[key][id]=c.checked;saveData();renderSyllabus();}));
  document.querySelectorAll("[data-mastery]").forEach(s=>s.addEventListener("change",()=>{data.mastery=data.mastery||{};if(s.value)data.mastery[s.dataset.mastery]=s.value;else delete data.mastery[s.dataset.mastery];saveData();toast("Autoavaliação atualizada.");}));
  document.querySelectorAll("[data-topic-pdf-open]").forEach(b=>b.addEventListener("click",async()=>{try{const db=await openPdfDB(),blob=await new Promise(resolve=>{const req=db.transaction("pdfs").objectStore("pdfs").get(b.dataset.topicPdfOpen);req.onsuccess=()=>resolve(req.result?.blob);req.onerror=()=>resolve(null);});if(blob)window.open(URL.createObjectURL(blob),"_blank","noopener");else toast("PDF não encontrado neste navegador.");}catch(e){toast("Não foi possível abrir este PDF.");}}));
 }
