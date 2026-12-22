@@ -655,6 +655,7 @@ function timerUpdateFromClock(){
  timerDisplay();
 }
 function timerStart(){
+ timerPipCompact=true;
  if(studyTimer.running)return;
  if(studyTimer.remaining<=0)studyTimer.remaining=studyTimer.minutes*60;
  studyTimer.endsAt=Date.now()+studyTimer.remaining*1000;
