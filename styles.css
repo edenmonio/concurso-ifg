@@ -557,3 +557,27 @@ body{
 /* Indicador de armazenamento local — padronizado com o painel UnB */
 .save-indicator{font-size:9px;font-weight:800;line-height:1.4;padding:7px 9px;border-radius:7px;margin-top:9px;background:#edf5ef;color:#537a60}
 @media(max-width:650px){.save-indicator{display:none}}
+
+
+/* Caderno: cabeçalho das anotações e ação de exclusão */
+#viewRoot .note-card-head{
+ display:flex;
+ align-items:flex-start;
+ justify-content:space-between;
+ gap:12px;
+}
+#viewRoot .note-card-head > div{min-width:0}
+#viewRoot .note-delete{
+ flex:0 0 auto;
+ border:1px solid #ead8de;
+ border-radius:7px;
+ background:#fffafb;
+ color:#a24d65;
+ padding:6px 9px;
+ font:700 11px/1.2 inherit;
+ cursor:pointer;
+}
+#viewRoot .note-delete:hover{
+ background:#fff0f3;
+ border-color:#d9a9b6;
+}
