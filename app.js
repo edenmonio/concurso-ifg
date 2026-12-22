@@ -125,7 +125,7 @@ function dailyGoalHtml(plan){
  const today=localISODate(new Date()),items=plan.plan.filter(x=>x.date===today),status=data.dayStatus[today]||{};
  const done=items.filter(x=>status[dayTaskId(x)]==="done").length,missed=items.filter(x=>status[dayTaskId(x)]==="missed").length;
  let html='<div class="card daily-goal"><div class="daily-goal-head"><div><div class="metric-label">META DE HOJE</div><h2 class="card-title">Seu ritmo de hoje</h2><p class="small-note">A meta reinicia automaticamente a cada novo dia; o histórico fica guardado.</p></div><div class="daily-count"><strong>'+done+'/'+items.length+'</strong><span>blocos feitos</span></div></div>';
- if(!items.length) html+='<div class="empty">Hoje não há blocos programados. Aproveite a pausa ou consulte o próximo dia de estudo.</div>';
+ if(!items.length) html+='<div class="empty">'+(today<"2026-12-23"?'Seu cronograma começa amanhã, 23/12. A meta diária aparecerá aqui quando começar a rotina.':'Hoje não há blocos programados. Aproveite a pausa ou consulte o próximo dia de estudo.')+'</div>';
  else {
   html+='<div class="daily-progress"><span style="width:'+(done/items.length*100)+'%"></span></div><div class="daily-summary">'+(done*1.5).toLocaleString("pt-BR")+'h concluídas de 6h · '+(items.length-done)+' blocos restantes'+(missed?' · '+missed+' não realizados':'')+'</div><div class="daily-task-list">';
   items.forEach(x=>{
