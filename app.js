@@ -731,6 +731,7 @@ function bindTimer(){
  document.getElementById("timerReset").onclick=timerReset;
  document.getElementById("timerFinish").onclick=()=>{
   if(studyTimer.running)timerUpdateFromClock();
+  if(!studyTimer.running&&studyTimer.remaining===0)return;
   timerStopInterval();studyTimer.running=false;studyTimer.endsAt=null;
   if(studyTimer.mode==="study"&&timerRecordStudy()){
    studyTimer.remaining=studyTimer.minutes*60;timerDisplay();
