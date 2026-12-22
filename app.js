@@ -208,7 +208,8 @@ function topicActivityTotals(key){
  const ranges=rows.filter(s=>s.pageStart&&s.pageEnd).map(s=>[Number(s.pageStart),Number(s.pageEnd)]).sort((a,b)=>a[0]-b[0]);
  let pages=0,last=0;
  ranges.forEach(([a,b])=>{const from=Math.max(a,last+1);if(b>=from)pages+=b-from+1;last=Math.max(last,b);});
- return rows.reduce((a,s)=>{a.minutes+=Number(s.minutes)||0;a.videos+=Number(s.videosDone)||0;a.questions+=Number(s.total)||0;a.correct+=Number(s.correct)||0;return a;},{minutes:0,pages,videos:0,questions:0,correct:0});
+ const legacyPages=rows.reduce((n,s)=>n+(!s.pageStart?Number(s.pagesRead)||0:0),0);
+ return rows.reduce((a,s)=>{a.minutes+=Number(s.minutes)||0;a.videos+=Number(s.videosDone)||0;a.questions+=Number(s.total)||0;a.correct+=Number(s.correct)||0;return a;},{minutes:0,pages:pages+legacyPages,videos:0,questions:0,correct:0});
 }
 function topicTrackerHtml(t){
  const stats=topicActivityTotals(t.key),sessions=data.sessions.filter(s=>s.topicKey===t.key),material=data.materials[t.key]||{};
