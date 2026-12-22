@@ -582,8 +582,8 @@ function timerColorTheme(){
  const rgb=a.map((v,i)=>Math.round(v+(b[i]-v)*elapsed));
  const background="rgb("+rgb.join(",")+")";
  const luminance=(rgb[0]*299+rgb[1]*587+rgb[2]*114)/1000;
- const ink=luminance>155?"#19324b":"#ffffff";
- const muted=luminance>155?"#526b7d":"rgba(255,255,255,.82)";
+ const ink=luminance>145?"#19324b":"#ffffff";
+ const muted=ink==="#ffffff"?"#ffffff":"#405a70";
  const accent=studyTimer.mode==="study"?(luminance>155?"#315f9f":"#dbe9ff"):(luminance>155?"#477b68":"#fff0eb");
  return {background,ink,muted,accent,elapsed};
 }
@@ -681,7 +681,7 @@ function renderTimerPip(){
  if(!root)return;
  const theme=timerColorTheme(),clock=doc.getElementById("pipClock"),progress=doc.getElementById("pipProgress"),status=doc.getElementById("pipStatus"),toggle=doc.getElementById("pipToggle");
  root.style.background=theme.background;root.style.color=theme.ink;
- root.style.setProperty("--pip-ink",theme.ink);root.style.setProperty("--pip-muted",theme.muted);root.style.setProperty("--pip-accent",theme.accent);
+ root.style.setProperty("--pip-ink",theme.ink);root.style.setProperty("--pip-muted",theme.muted);root.style.setProperty("--pip-text",theme.ink);root.style.setProperty("--pip-accent",theme.accent);
  if(clock)clock.textContent=timerFormat(studyTimer.remaining);
  if(progress)progress.style.width=(theme.elapsed*100)+"%";
  if(status)status.textContent=timerPipStatus();
@@ -695,12 +695,12 @@ async function openTimerPip(){
  }
  if(timerPipWindow&&!timerPipWindow.closed){timerPipWindow.focus();return;}
  try{
-  const pip=await documentPictureInPicture.requestWindow({width:390,height:310,preferInitialWindowPlacement:true});
+  const pip=await documentPictureInPicture.requestWindow({width:440,height:350,preferInitialWindowPlacement:true});
   timerPipWindow=pip;
   pip.document.title="Timer de estudos · IFG";
   pip.document.documentElement.lang="pt-BR";
   pip.document.head.innerHTML='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Timer de estudos</title><style>'+
-   '*{box-sizing:border-box}html,body{margin:0;min-width:360px;width:100%;height:100%;overflow:hidden;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}body{padding:8px;background:#edf2f7;overflow:hidden}.timer-pip{min-height:0;height:100%;padding:13px;border-radius:17px;display:flex;flex-direction:column;gap:9px;overflow:hidden;transition:background .8s ease,color .8s ease}.pip-kicker{font-size:10px;font-weight:850;letter-spacing:.13em;opacity:.8}.pip-mode-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}.pip-mode-row button{min-width:0;border:1px solid rgba(80,100,120,.25);background:rgba(255,255,255,.48);color:var(--pip-ink);border-radius:8px;padding:7px 4px;font-size:10px;line-height:1.2;text-align:center;font-weight:700;cursor:pointer}.pip-mode-row button.active{border-color:var(--pip-ink);background:rgba(255,255,255,.72);box-shadow:inset 3px 0 var(--pip-accent)}.pip-clock{font-size:49px;line-height:1;font-weight:800;letter-spacing:-.06em;text-align:center;font-variant-numeric:tabular-nums;margin:2px 0}.pip-progress{height:8px;border-radius:20px;background:rgba(255,255,255,.4);overflow:hidden}.pip-progress span{display:block;width:0;height:100%;border-radius:20px;background:var(--pip-accent);transition:width .25s linear,background .8s ease}.pip-status{text-align:center;font-size:12px;font-weight:700;color:var(--pip-muted);min-height:18px}.pip-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}.pip-actions button{border-radius:9px;padding:9px;border:1px solid var(--pip-ink);font-size:12px;font-weight:800;cursor:pointer}.pip-primary{background:var(--pip-ink);color:#fff}.pip-secondary{background:rgba(255,255,255,.5);color:var(--pip-ink)}.pip-footer{font-size:10px;text-align:center;color:var(--pip-muted);opacity:.9}@media(max-height:280px){.timer-pip{gap:6px;padding:9px}.pip-mode-row button{font-size:9px;padding:6px 3px}.pip-clock{font-size:40px}}'+
+   '*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}html,body{margin:0;min-width:420px;width:100%;height:100%;overflow:hidden;font-family:Arial,Helvetica,sans-serif}body{padding:8px;background:#edf2f7;overflow:hidden}.timer-pip{min-height:0;height:100%;padding:15px;border-radius:17px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow:hidden;transition:background .8s ease,color .8s ease}.pip-kicker{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--pip-text)}.pip-mode-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}.pip-mode-row button{min-width:0;white-space:nowrap;border:1px solid #b9c7d5;background:#fff;color:#203a55;border-radius:9px;padding:10px 5px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.2;text-align:center;font-weight:700;cursor:pointer}.pip-mode-row button.active{border:2px solid #203a55;background:#f5f8fc;color:#203a55;padding:9px 4px;box-shadow:inset 0 -3px var(--pip-accent)}.pip-clock{font-family:Arial,Helvetica,sans-serif;font-size:60px;line-height:1;font-weight:700;letter-spacing:-.045em;text-align:center;font-variant-numeric:tabular-nums;margin:2px 0;color:var(--pip-text)}.pip-progress{height:9px;border-radius:20px;background:rgba(255,255,255,.6);border:1px solid rgba(25,50,75,.12);overflow:hidden}.pip-progress span{display:block;width:0;height:100%;border-radius:20px;background:var(--pip-accent);transition:width .25s linear,background .8s ease}.pip-status{text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;color:var(--pip-text);min-height:18px}.pip-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:auto}.pip-actions button{border-radius:9px;padding:11px;border:1px solid #203a55;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;cursor:pointer}.pip-primary{background:#203a55;color:#fff}.pip-secondary{background:#fff;color:#203a55}.pip-footer{font-family:Arial,Helvetica,sans-serif;font-size:11px;text-align:center;color:var(--pip-text);opacity:1}@media(max-height:300px){.timer-pip{gap:5px;padding:8px}.pip-mode-row button{font-size:10px;padding:7px 3px}.pip-clock{font-size:44px}}'+
    '</style>';
   pip.document.body.innerHTML=timerPipMarkup();
   pip.document.querySelectorAll("[data-pip-mode]").forEach(b=>b.addEventListener("click",()=>timerSetMode(b.dataset.pipMode)));
