@@ -414,7 +414,7 @@ function loadData(){try{
  });
  return d;
  }catch(e){return {checks:{},stages:{},materialParts:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[],reviewChecks:{},mastery:{},scheduleStart:"08:00"};}}
-function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
+function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));const indicator=document.getElementById("saveIndicator");if(indicator){indicator.textContent="Salvo neste navegador";indicator.className="save-indicator saved";}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300);}
 function allTopics(){return subjects.reduce((a,s)=>a+s.topics.length,0);}
