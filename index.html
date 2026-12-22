@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142b3b">
+  <title>IFG 2027 · Painel de estudos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Painel IFG"><span class="brand-mark">IF</span><span>IFG <small>· BIBLIOTECÁRIO 2027</small></span></a>
+    <div class="top-actions"><span class="private-label"><i></i> painel local</span><button id="exportBtn" class="btn btn-quiet">Exportar dados</button><label class="btn btn-quiet file-btn">Importar dados<input id="importFile" type="file" accept="application/json"></label></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="side-caption">ACOMPANHAMENTO</div>
+      <nav id="navigation">
+        <button class="nav-item active" data-view="overview"><span>▦</span> Visão geral</button>
+        <button class="nav-item" data-view="schedule"><span>▤</span> Cronograma</button>
+        <button class="nav-item" data-view="syllabus"><span>☷</span> Edital e checklist</button>
+        <button class="nav-item" data-view="courses"><span>▣</span> Cursos e aulas</button>
+        <button class="nav-item" data-view="diary"><span>✎</span> Diário de estudos</button>
+      </nav>
+      <div class="sidebar-foot"><span class="side-dot"></span> Seus registros ficam neste navegador.</div>
+    </aside>
+    <main id="main" class="main-content">
+      <section class="page-head">
+        <div><p class="eyebrow">CONCURSO IFG · EDITAL 001/2026</p><h1>Seu painel de estudos</h1><p class="subhead">Bibliotecário-Documentalista · Instituto AOCP · Formosa/GO</p></div>
+        <div class="exam-chip"><span>DATA DA PROVA</span><strong>14 FEV 2027</strong></div>
+      </section>
+      <div id="viewRoot"></div>
+    </main>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
