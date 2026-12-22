@@ -516,3 +516,5 @@ body{
 .daily-count strong{display:block;font-size:20px;line-height:1.2;white-space:nowrap}
 .daily-count span{display:block;line-height:1.25}
 @media(max-width:650px){.daily-count{min-width:104px;padding:8px 10px}.daily-count strong{font-size:18px}}
+
+.timer-sound-toggle{display:flex;align-items:center;gap:9px;margin:9px 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#f8fafb;cursor:pointer}.timer-sound-toggle input{accent-color:var(--accent);width:16px;height:16px}.timer-sound-toggle span{display:grid;gap:1px}.timer-sound-toggle strong{font-size:11px;color:var(--ink)}.timer-sound-toggle small{font-size:10px;color:var(--muted)}
