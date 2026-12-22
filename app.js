@@ -113,7 +113,7 @@ let studyTab = "diary";
 let selectedSubject = "all";
 function loadData(){try{
  const d=Object.assign({checks:{},stages:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));
- d.stages=d.stages||{};d.materials=d.materials||{};d.materialParts=d.materialParts||{};d.reviewChecks=d.reviewChecks||{};
+ d.stages=d.stages||{};d.materials=d.materials||{};d.materialParts=d.materialParts||{};d.reviewChecks=d.reviewChecks||{};d.mastery=d.mastery||{};
  d.notes=Array.isArray(d.notes)?d.notes:[];d.pdfs=Array.isArray(d.pdfs)?d.pdfs:[];d.sessions=Array.isArray(d.sessions)?d.sessions:[];
  d.scheduleStart=d.scheduleStart||"08:00";
  Object.entries(d.materials).forEach(([key,m])=>{
@@ -122,7 +122,7 @@ function loadData(){try{
   if(m&&Number(m.videosTotal)>0&&!d.materialParts[key].some(p=>p.legacy&&p.kind==="video"))d.materialParts[key].push({id:"legacy-video-"+key,kind:"video",title:"Videoaulas cadastradas anteriormente",total:Number(m.videosTotal),legacy:true});
  });
  return d;
- }catch(e){return {checks:{},stages:{},materialParts:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[],reviewChecks:{},scheduleStart:"08:00"};}}
+ }catch(e){return {checks:{},stages:{},materialParts:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[],reviewChecks:{},mastery:{},scheduleStart:"08:00"};}}
 function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300);}
@@ -235,6 +235,13 @@ function materialProgress(key,part){
  const count=part.kind==="pdf"?countUniquePages(rows):rows.reduce((n,s)=>n+(Number(s.videosDone)||0),0);
  return {count,total:Number(part.total)||0,pct:Number(part.total)?pct(Math.min(count,Number(part.total)),Number(part.total)):0};
 }
+function topicStatus(key){
+ const rows=data.sessions.filter(s=>s.topicKey===key);
+ if(data.stages&&data.stages[key]&&data.stages[key].review)return "Revisado";
+ if(data.checks&&data.checks[key])return "Estudado";
+ if(rows.length)return "Em andamento";
+ return "Não iniciado";
+}
 function topicActivityTotals(key){
  const rows=data.sessions.filter(s=>s.topicKey===key),groups=new Map();
  rows.filter(s=>s.pageStart&&s.pageEnd).forEach(s=>{const id=s.materialId||"__legacy__";if(!groups.has(id))groups.set(id,[]);groups.get(id).push(s);});
@@ -244,13 +251,15 @@ function topicActivityTotals(key){
 }
 function topicTrackerHtml(t){
  const stats=topicActivityTotals(t.key),sessions=data.sessions.filter(s=>s.topicKey===t.key),parts=(data.materialParts&&data.materialParts[t.key]||[]);
- const materialOptions=parts.map(p=>'<option value="'+esc(p.id)+'">'+(p.kind==="pdf"?"PDF":"Videoaula")+' · '+esc(p.title)+'</option>').join("");
+ const materialOptions=parts.map(p=>'<option data-kind="'+p.kind+'" value="'+esc(p.id)+'">'+(p.kind==="pdf"?"PDF":"Videoaula")+' · '+esc(p.title)+'</option>').join("");
+ const uploadedPdfOptions=(data.pdfs||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.courseTitle||"Curso")+'</option>').join("");
  const partsHtml=parts.length?parts.map(part=>{
   const p=materialProgress(t.key,part),unit=part.kind==="pdf"?"páginas":"aulas";
-  return '<article class="material-progress-card"><div class="material-progress-head"><div><b>'+(part.kind==="pdf"?"PDF":"Videoaula")+' · '+esc(part.title)+'</b><small>'+(p.total?p.count+' de '+p.total+' '+unit+' · '+p.pct+'%':p.count+' '+unit+' registradas')+'</small></div><button type="button" class="text-action" data-part-remove="'+t.key+'" data-part-id="'+part.id+'">Remover</button></div>'+(p.total?'<div class="bar material-progress-bar"><span style="width:'+p.pct+'%"></span></div>':'')+'</article>';
+  return '<article class="material-progress-card"><div class="material-progress-head"><div><b>'+(part.kind==="pdf"?"PDF":"Videoaula")+' · '+esc(part.title)+'</b><small>'+(p.total?p.count+' de '+p.total+' '+unit+' · '+p.pct+'%':p.count+' '+unit+' registradas')+'</small></div><div class="material-actions">'+(part.uploadedPdfId?'<button type="button" class="text-action" data-topic-pdf-open="'+esc(part.uploadedPdfId)+'">Abrir PDF</button>':'')+'<button type="button" class="text-action" data-part-remove="'+t.key+'" data-part-id="'+part.id+'">Remover</button></div></div>'+(p.total?'<div class="bar material-progress-bar"><span style="width:'+p.pct+'%"></span></div>':'')+'</article>';
  }).join(""):'<div class="empty compact-empty">Adicione aqui cada PDF ou conjunto de videoaulas deste tópico.</div>';
+ const mastery=(data.mastery&&data.mastery[t.key])||"";
  return '<details class="topic-tracker" data-topic-tracker="'+t.key+'"><summary>Materiais e acompanhamento · '+parts.length+' materiais · '+sessions.length+' registros</summary>'+
- '<div class="parts-panel"><strong>Materiais deste tópico</strong><form class="part-add-form" data-part-add="'+t.key+'"><select name="kind"><option value="pdf">PDF</option><option value="video">Videoaulas</option></select><input name="title" required placeholder="Nome do PDF ou conjunto de aulas"><input name="total" type="number" min="1" placeholder="Total de páginas/aulas"><button class="mini-action" type="submit">Adicionar</button></form><div class="material-progress-list">'+partsHtml+'</div></div>'+
+ '<div class="parts-panel"><strong>Materiais deste tópico</strong><form class="part-add-form" data-part-add="'+t.key+'"><select name="kind"><option value="pdf">PDF</option><option value="video">Videoaulas</option></select><input name="title" placeholder="Nome do PDF ou conjunto de aulas"><input name="total" type="number" min="1" required placeholder="Total de páginas/aulas"><button class="mini-action" type="submit">Adicionar</button><select name="uploadedPdfId"><option value="">Ou vincular PDF já enviado (opcional)</option>'+uploadedPdfOptions+'</select></form><div class="material-progress-list">'+partsHtml+'</div></div>'+
  '<div class="tracker-summary"><span>Páginas lidas: <b>'+stats.pages+'</b></span><span>Videoaulas: <b>'+stats.videos+'</b></span><span>Questões: <b>'+stats.questions+'</b> ('+stats.correct+' acertos)</span><span>Tempo: <b>'+Math.round(stats.minutes/60*10)/10+'h</b></span></div>'+
  '<form class="activity-form" data-topic-log="'+t.key+'"><input type="hidden" name="topicKey" value="'+t.key+'"><strong>Registrar o que você fez hoje</strong><div class="activity-grid">'+
  '<div class="field"><label>Atividade</label><select name="activityType"><option value="reading">Leitura de PDF</option><option value="video">Videoaula</option><option value="questions">Questões</option><option value="review">Revisão / resumo</option></select></div>'+
@@ -265,8 +274,8 @@ function topicTrackerHtml(t){
  '<div class="field full"><label>Anotações (opcional)</label><textarea name="notes" placeholder="Dúvidas ou pontos para revisar..."></textarea></div>'+
  '<div class="field full"><button class="primary" type="submit">Salvar avanço</button></div></div></form>'+
  (sessions.length?'<div class="tracker-history"><strong>Histórico deste tópico</strong>'+sessions.slice().reverse().slice(0,8).map(s=>'<p><b>'+esc(s.date)+'</b> · '+(s.activityType==="reading"&&s.pageStart&&s.pageEnd?'páginas '+s.pageStart+'–'+s.pageEnd:s.activityType==="video"?(s.videosDone||0)+' videoaula(s)':s.activityType==="questions"?(s.correct||0)+'/'+(s.total||0)+' questões':s.activityType==="review"?'revisão':'sessão de foco')+' · '+(s.minutes||0)+' min'+(s.notes?' · '+esc(s.notes):'')+'</p>').join("")+'</div>':'')+
- '<div class="stage-checklist"><strong>Outras etapas</strong>'+[["questions","Questões (etapa de estudo)"],["review","Revisão realizada"]].map(([id,label])=>'<label class="stage-check"><input type="checkbox" data-stage="'+t.key+'" data-stage-id="'+id+'" '+((data.stages&&data.stages[t.key]&&data.stages[t.key][id])?"checked":"")+'><span>'+label+'</span></label>').join("")+'</div>'+
- '<label class="finish-topic"><input type="checkbox" data-finish-topic="'+t.key+'" '+(data.checks[t.key]?'checked':'')+'><span><strong>Concluí este tópico</strong><small>Isso retira o assunto da fila do cronograma. Não é uma avaliação automática de domínio.</small></span></label></details>';
+ '<div class="mastery-panel"><label for="mastery-'+t.key+'">Como está seu domínio deste assunto?</label><select id="mastery-'+t.key+'" data-mastery="'+t.key+'"><option value="">Ainda não avaliei</option><option value="developing" '+(mastery==="developing"?"selected":"")+'>Em desenvolvimento</option><option value="secure" '+(mastery==="secure"?"selected":"")+'>Estou segura(o) no assunto</option></select><small>Essa avaliação é sua e não altera automaticamente a conclusão do tópico.</small></div>'+
+ '<div class="stage-checklist"><strong>Outras etapas</strong>'+[["questions","Questões (etapa de estudo)"],["review","Revisão realizada"]].map(([id,label])=>'<label class="stage-check"><input type="checkbox" data-stage="'+t.key+'" data-stage-id="'+id+'" '+((data.stages&&data.stages[t.key]&&data.stages[t.key][id])?"checked":"")+'><span>'+label+'</span></label>').join("")+'</div></details>';
 }
 
 let studyTimer={mode:"study",minutes:90,remaining:5400,running:false,interval:null,topicKey:"",subject:"esp",course:"",lesson:""};
@@ -344,7 +353,8 @@ function renderSyllabus(){
   html+='<div class="subject-card"><div class="subject-card-head"><div><h3>'+s.name+'</h3><p>'+s.weight+'</p></div><span class="pill">'+subjectDone(s.id)+'/'+s.topics.length+' concluídos</span></div>';
   s.topics.forEach((t,i)=>{
    const key=topicKey(s.id,i),done=!!data.checks[key],mapped=recommendedCoursesForTopic(s.id,t),parts=(data.materialParts&&data.materialParts[key]||[]);
-   html+='<div class="syllabus-topic"><label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+esc(t)+'</span></label><div class="syllabus-topic-meta"><span>'+parts.length+' materiais vinculados</span><button type="button" class="mini-action secondary" data-open-topic="'+key+'">Abrir acompanhamento</button></div>';
+   const status=topicStatus(key);
+   html+='<div class="syllabus-topic"><label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+esc(t)+'</span></label><div class="syllabus-topic-meta"><span class="topic-status status-'+status.toLowerCase().replace(" ","-")+'">'+status+'</span><button type="button" class="mini-action secondary" data-open-topic="'+key+'">Abrir acompanhamento</button></div>';
    if(mapped.length)html+='<div class="course-map"><b>Curso sugerido:</b> '+mapped.map(c=>esc(c.title)+' — '+esc(c.teacher)).join(" · ")+'</div>';
    html+=topicTrackerHtml({key,title:t})+'</div>';
   });html+='</div>';
@@ -364,7 +374,11 @@ function bindTopicTrackers(){
  document.querySelectorAll("[data-part-add]").forEach(form=>form.addEventListener("submit",e=>{
   e.preventDefault();const fd=new FormData(form),key=form.dataset.partAdd,total=Number(fd.get("total")||0);
   data.materialParts=data.materialParts||{};data.materialParts[key]=data.materialParts[key]||[];
-  data.materialParts[key].push({id:"mat-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),kind:fd.get("kind"),title:fd.get("title").trim(),total});
+  const uploadedId=fd.get("uploadedPdfId"),uploaded=(data.pdfs||[]).find(p=>p.id===uploadedId);
+  if(uploaded&&fd.get("kind")!=="pdf"){toast("Um arquivo enviado só pode ser vinculado como PDF.");return;}
+  const title=(fd.get("title")||"").trim()||(uploaded?uploaded.name:"");
+  if(!title){toast("Informe o nome do material ou selecione um PDF já enviado.");return;}
+  data.materialParts[key].push({id:"mat-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),kind:fd.get("kind"),title,total,uploadedPdfId:uploaded?uploaded.id:""});
   saveData();renderSyllabus();toast("Material adicionado ao tópico.");
  }));
  document.querySelectorAll("[data-part-remove]").forEach(b=>b.addEventListener("click",()=>{
@@ -379,6 +393,8 @@ function bindTopicTrackers(){
    form.querySelectorAll(".activity-video").forEach(x=>x.hidden=kind!=="video");
    form.querySelectorAll(".activity-questions").forEach(x=>x.hidden=kind!=="questions");
    form.querySelectorAll(".activity-material").forEach(x=>x.hidden=kind!=="reading"&&kind!=="video");
+   const select=form.elements.materialId;
+   if(select){Array.from(select.options).forEach(o=>{if(!o.value)return;o.hidden=kind==="reading"?o.dataset.kind!=="pdf":kind==="video"?o.dataset.kind!=="video":false;});if(select.selectedOptions[0]&&select.selectedOptions[0].value&&select.selectedOptions[0].hidden)select.value="";}
   };
   type.addEventListener("change",updateFields);updateFields();
   form.addEventListener("submit",e=>{
@@ -400,8 +416,9 @@ function bindTopicTrackers(){
    data.sessions.push(s);saveData();renderSyllabus();toast("Avanço registrado. O histórico e o progresso foram atualizados.");
   });
  });
- document.querySelectorAll("[data-stage]").forEach(c=>c.addEventListener("change",()=>{const key=c.dataset.stage,id=c.dataset.stageId;data.stages=data.stages||{};data.stages[key]=data.stages[key]||{};data.stages[key][id]=c.checked;saveData();}));
- document.querySelectorAll("[data-finish-topic]").forEach(c=>c.addEventListener("change",()=>{data.checks[c.dataset.finishTopic]=c.checked;if(!c.checked)delete data.checks[c.dataset.finishTopic];saveData();renderSyllabus();toast(c.checked?"Tópico concluído e retirado do cronograma.":"Conclusão desmarcada.");}));
+ document.querySelectorAll("[data-stage]").forEach(c=>c.addEventListener("change",()=>{const key=c.dataset.stage,id=c.dataset.stageId;data.stages=data.stages||{};data.stages[key]=data.stages[key]||{};data.stages[key][id]=c.checked;saveData();renderSyllabus();}));
+ document.querySelectorAll("[data-mastery]").forEach(s=>s.addEventListener("change",()=>{data.mastery=data.mastery||{};if(s.value)data.mastery[s.dataset.mastery]=s.value;else delete data.mastery[s.dataset.mastery];saveData();toast("Autoavaliação atualizada.");}));
+ document.querySelectorAll("[data-topic-pdf-open]").forEach(b=>b.addEventListener("click",async()=>{try{const db=await openPdfDB(),blob=await new Promise(resolve=>{const req=db.transaction("pdfs").objectStore("pdfs").get(b.dataset.topicPdfOpen);req.onsuccess=()=>resolve(req.result?.blob);req.onerror=()=>resolve(null);});if(blob)window.open(URL.createObjectURL(blob),"_blank","noopener");else toast("PDF não encontrado neste navegador.");}catch(e){toast("Não foi possível abrir este PDF.");}}));
 }
 function renderCourses(){
  let html=headerSection("Cursos selecionados","Relação de materiais já identificados no Estratégia. Use os índices para localizar as aulas; confira o PDF da aula antes de registrar páginas ou links específicos.");
@@ -477,7 +494,7 @@ function recommendedCoursesForTopic(sid,topic){
 
 function reviewScheduleItems(){const today=localISODate(new Date()),items=[];subjects.forEach(sub=>sub.topics.forEach((title,i)=>{const key=topicKey(sub.id,i),rows=data.sessions.filter(s=>s.topicKey===key).sort((a,b)=>a.date.localeCompare(b.date));if(!rows.length)return;[1,7,30].forEach(days=>{const d=parseISODate(rows[0].date);d.setDate(d.getDate()+days);const date=localISODate(d),id=key+"-"+days;if(!data.reviewChecks[id])items.push({id,title,subject:sub.name,days,date,overdue:date<today});});}));return items.sort((a,b)=>a.date.localeCompare(b.date));}
 function renderReviews(){const items=reviewScheduleItems(),today=localISODate(new Date());let h=studyTabsHtml()+headerSection("Revisões programadas","Ciclos sugeridos em 1, 7 e 30 dias após o primeiro registro de estudo de cada tópico.");h+='<div class="grid metrics"><div class="card"><div class="metric-label">PENDENTES</div><div class="metric-value">'+items.filter(x=>x.date<=today).length+'</div></div><div class="card"><div class="metric-label">ATRASADAS</div><div class="metric-value">'+items.filter(x=>x.overdue).length+'</div></div><div class="card"><div class="metric-label">FUTURAS</div><div class="metric-value">'+items.filter(x=>x.date>today).length+'</div></div><div class="card"><div class="metric-label">CICLOS</div><div class="metric-value">1 · 7 · 30</div></div></div><div class="records">'+(items.length?items.map(x=>'<article class="record"><div><strong>'+esc(x.title)+'</strong><p>'+esc(x.subject)+' · revisão de '+x.days+' dia(s) · '+x.date.split("-").reverse().join("/")+(x.overdue?' · atrasada':x.date===today?' · hoje':' · programada')+'</p></div><div class="record-actions"><button data-review-done="'+x.id+'">Marcar revisada</button></div></article>').join(""):'<div class="empty">As revisões aparecerão conforme você registrar seus estudos.</div>')+'</div>';document.getElementById("viewRoot").innerHTML=h;document.querySelectorAll("[data-review-done]").forEach(b=>b.onclick=()=>{data.reviewChecks=data.reviewChecks||{};data.reviewChecks[b.dataset.reviewDone]=true;saveData();renderReviews();toast("Revisão marcada.");});}
-function renderPerformance(){const stats=subjects.map(s=>{const rows=data.sessions.filter(x=>x.subject===s.id);const n=k=>rows.reduce((a,x)=>a+(Number(x[k])||0),0);const pages=rows.reduce((a,x)=>a+(x.pageStart&&x.pageEnd?Math.max(0,x.pageEnd-x.pageStart+1):Number(x.pagesRead)||0),0),q=n("total"),correct=n("correct");return {name:s.name,minutes:n("minutes"),pages,videos:n("videosDone"),q,correct,accuracy:pct(correct,q)};});const q=totalQuestions(),correct=correctQuestions(),minutes=totalHours()*60;let h=studyTabsHtml()+headerSection("Desempenho","Acompanhe horas líquidas, páginas, videoaulas e aproveitamento em questões.");h+='<div class="grid metrics"><div class="card"><div class="metric-label">TEMPO LÍQUIDO</div><div class="metric-value">'+(minutes/60).toFixed(1)+'h</div></div><div class="card"><div class="metric-label">PÁGINAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.pages,0)+'</div></div><div class="card"><div class="metric-label">VIDEOAULAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.videos,0)+'</div></div><div class="card"><div class="metric-label">APROVEITAMENTO</div><div class="metric-value">'+pct(correct,q)+'%</div><div class="metric-note">'+correct+' de '+q+' questões</div></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Disciplina</th><th>Horas</th><th>Páginas</th><th>Vídeos</th><th>Questões</th><th>Acertos</th><th>Aproveitamento</th></tr></thead><tbody>'+stats.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.minutes/60).toFixed(1)+'h</td><td>'+x.pages+'</td><td>'+x.videos+'</td><td>'+x.q+'</td><td>'+x.correct+'</td><td>'+x.accuracy+'%</td></tr>').join("")+'</tbody></table></div>';const dates=[...new Set(data.sessions.map(s=>s.date))].sort().reverse();h+=headerSection("Histórico por dia","Constância e volume de estudo.");h+='<div class="records">'+(dates.length?dates.map(d=>{const rows=data.sessions.filter(s=>s.date===d),m=rows.reduce((a,x)=>a+(Number(x.minutes)||0),0);return '<article class="record"><div><strong>'+d.split("-").reverse().join("/")+'</strong><p>'+rows.length+' sessão(ões) · '+m+' min líquidos · '+rows.reduce((a,x)=>a+(Number(x.total)||0),0)+' questões</p></div></article>';}).join(""):'<div class="empty">Seus indicadores aparecerão depois dos primeiros registros.</div>')+'</div>';document.getElementById("viewRoot").innerHTML=h;}
+function renderPerformance(){const stats=subjects.map(s=>{const rows=data.sessions.filter(x=>x.subject===s.id);const n=k=>rows.reduce((a,x)=>a+(Number(x[k])||0),0);const pages=s.topics.reduce((a,t,i)=>a+topicActivityTotals(topicKey(s.id,i)).pages,0),q=n("total"),correct=n("correct");return {name:s.name,minutes:n("minutes"),pages,videos:n("videosDone"),q,correct,accuracy:pct(correct,q)};});const q=totalQuestions(),correct=correctQuestions(),minutes=totalHours()*60;let h=studyTabsHtml()+headerSection("Desempenho","Acompanhe horas líquidas, páginas, videoaulas e aproveitamento em questões.");h+='<div class="grid metrics"><div class="card"><div class="metric-label">TEMPO LÍQUIDO</div><div class="metric-value">'+(minutes/60).toFixed(1)+'h</div></div><div class="card"><div class="metric-label">PÁGINAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.pages,0)+'</div></div><div class="card"><div class="metric-label">VIDEOAULAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.videos,0)+'</div></div><div class="card"><div class="metric-label">APROVEITAMENTO</div><div class="metric-value">'+pct(correct,q)+'%</div><div class="metric-note">'+correct+' de '+q+' questões</div></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Disciplina</th><th>Horas</th><th>Páginas</th><th>Vídeos</th><th>Questões</th><th>Acertos</th><th>Aproveitamento</th></tr></thead><tbody>'+stats.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.minutes/60).toFixed(1)+'h</td><td>'+x.pages+'</td><td>'+x.videos+'</td><td>'+x.q+'</td><td>'+x.correct+'</td><td>'+x.accuracy+'%</td></tr>').join("")+'</tbody></table></div>';const dates=[...new Set(data.sessions.map(s=>s.date))].sort().reverse();h+=headerSection("Histórico por dia","Constância e volume de estudo.");h+='<div class="records">'+(dates.length?dates.map(d=>{const rows=data.sessions.filter(s=>s.date===d),m=rows.reduce((a,x)=>a+(Number(x.minutes)||0),0);return '<article class="record"><div><strong>'+d.split("-").reverse().join("/")+'</strong><p>'+rows.length+' sessão(ões) · '+m+' min líquidos · '+rows.reduce((a,x)=>a+(Number(x.total)||0),0)+' questões</p></div></article>';}).join(""):'<div class="empty">Seus indicadores aparecerão depois dos primeiros registros.</div>')+'</div>';document.getElementById("viewRoot").innerHTML=h;}
 
 function render(){
  if(currentView==="overview")renderOverview();
