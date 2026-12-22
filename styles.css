@@ -552,3 +552,8 @@ body{
  .global-timer-readout strong{font-size:12px}
  .global-timer .btn{font-size:10px;padding:6px 8px}
 }
+
+
+/* Indicador de armazenamento local — padronizado com o painel UnB */
+.save-indicator{font-size:9px;font-weight:800;line-height:1.4;padding:7px 9px;border-radius:7px;margin-top:9px;background:#edf5ef;color:#537a60}
+@media(max-width:650px){.save-indicator{display:none}}
