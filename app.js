@@ -101,11 +101,11 @@ const weekly = [
  ["Quinta",["Conhecimentos Específicos","Legislação","Conhecimentos Específicos","RLM"]],
  ["Sexta",["Conhecimentos Específicos","Português","Conhecimentos Específicos","Revisão semanal"]]
 ];
-const defaultData = {checks:{},sessions:[],dayStatus:{},materials:{}};
+const defaultData = {checks:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]};
 let data = loadData();
 let currentView = "overview";
 let selectedSubject = "all";
-function loadData(){try{return Object.assign({checks:{},sessions:[],dayStatus:{},materials:{}},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));}catch(e){return {checks:{},sessions:[],dayStatus:{},materials:{}};}}
+function loadData(){try{const d=Object.assign({checks:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));d.notes=Array.isArray(d.notes)?d.notes:[];d.pdfs=Array.isArray(d.pdfs)?d.pdfs:[];return d;}catch(e){return {checks:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]};}}
 function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300);}
@@ -318,12 +318,49 @@ function renderDiary(){
  document.getElementById("sessionForm").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);const s=Object.fromEntries(f.entries());s.minutes=Number(s.minutes);s.total=Number(s.total||0);s.correct=Number(s.correct||0);s.pageStart=s.pageStart?Number(s.pageStart):null;s.pageEnd=s.pageEnd?Number(s.pageEnd):null;s.pageTotal=s.pageTotal?Number(s.pageTotal):null;s.videosDone=Number(s.videosDone||0);s.videosTotal=s.videosTotal?Number(s.videosTotal):null;s.completeTopic=s.completeTopic==="yes";if(s.pageStart&&s.pageEnd&&s.pageEnd<s.pageStart){toast("A página final não pode ser menor que a inicial.");return;}if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}if(s.topicKey&&s.completeTopic){data.checks[s.topicKey]=true;}data.sessions.push(s);saveData();renderDiary();toast(s.completeTopic?"Registro salvo e conteúdo concluído!":"Registro de estudo salvo.");});
  document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>{if(confirm("Excluir este registro? Isso não desmarca automaticamente o tópico, para preservar seu checklist.")){data.sessions.splice(Number(b.dataset.delete),1);saveData();renderDiary();}}));
 }
+
+let calendarCursor=new Date();let calendarMode="month";
+function renderNotebook(){
+ let html=headerSection("Caderno de estudos","Resumos e anotações ligados aos tópicos do edital; ficam guardados mesmo após a conclusão do conteúdo.");
+ html+='<div class="card"><form id="noteForm" class="form-grid"><div class="field"><label>Conteúdo do edital</label><select name="topicKey" required><option value="">Selecione</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label>Título</label><input name="title" placeholder="Ex.: Resumo da aula 02"></div><div class="field full"><label>Resumo / anotações</label><textarea name="body" rows="8" required placeholder="Escreva seu resumo, dúvidas e pontos para revisar..."></textarea></div><div class="field full"><button class="primary" type="submit">Salvar no caderno</button></div></form></div>';
+ html+=headerSection("Anotações salvas","Seu caderno não depende do cronograma ativo.");
+ html+='<div class="notebook-list">'+(data.notes.length?data.notes.slice().reverse().map(n=>'<article class="note-card"><h3>'+esc(n.title||"Anotação")+'</h3><div class="course-meta">'+esc(n.date)+' · '+esc(topicLabel(n.topicKey.split("-")[0],Number(n.topicKey.split("-")[1])))+'</div><p>'+esc(n.body)+'</p></article>').join(""):'<div class="empty">Nenhuma anotação ainda.</div>')+'</div>';
+ document.getElementById("viewRoot").innerHTML=html;
+ document.getElementById("noteForm").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);data.notes.push({id:"note-"+Date.now(),topicKey:f.get("topicKey"),title:f.get("title")||"",body:f.get("body"),date:localISODate(new Date())});saveData();renderNotebook();toast("Anotação salva.");});
+}
+function calendarDay(date,month){
+ const iso=localISODate(date),planned=Object.entries(data.initialDueDates||{}).filter(x=>x[1]===iso),actual=data.sessions.filter(s=>s.date===iso);
+ return '<div class="calendar-day '+(date.getMonth()!==month?'muted ':'')+(iso===localISODate(new Date())?'today':'')+'"><strong>'+date.getDate()+'</strong>'+planned.map(x=>'<span class="calendar-event planned">Previsto: '+esc(topicLabel(x[0].split("-")[0],Number(x[0].split("-")[1])))+'</span>').join("")+actual.map(s=>'<span class="calendar-event actual">Feito: '+esc(s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):s.lesson||"Estudo")+(s.pageStart&&s.pageEnd?' · p.'+s.pageStart+'–'+s.pageEnd:'')+'</span>').join("")+'</div>';
+}
+function renderCalendar(){
+ const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth(),first=new Date(y,m,1),offset=(first.getDay()+6)%7;
+ let html=headerSection("Calendário de estudos","Compare os assuntos previstos com as sessões realmente registradas. O histórico real não muda quando o cronograma é reorganizado.");
+ html+='<div class="calendar-toolbar"><div><button id="calPrev">‹</button> <button id="calNext">›</button> <button id="calToday">Hoje</button></div><h2>'+calendarCursor.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})+'</h2><div><button data-cal-mode="month">Mês</button> <button data-cal-mode="week">Semana</button></div></div><div class="calendar-legend"><span>🟨 Planejado</span><span>🟩 Estudado</span></div>';
+ if(calendarMode==="month"){
+  const cells=[];for(let i=0;i<offset;i++)cells.push(new Date(y,m,1-i));for(let d=1;d<=new Date(y,m+1,0).getDate();d++)cells.push(new Date(y,m,d));while(cells.length%7)cells.push(new Date(y,m+1,cells.length-offset-new Date(y,m+1,0).getDate()+1));
+  html+='<div class="calendar-grid">'+["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(x=>'<div class="calendar-weekday">'+x+'</div>').join("")+cells.map(d=>calendarDay(d,m)).join("")+'</div>';
+ }else{
+  const d=new Date(calendarCursor);d.setDate(d.getDate()-(d.getDay()+6)%7);
+  html+='<div class="calendar-grid">'+["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(x=>'<div class="calendar-weekday">'+x+'</div>').join("")+Array.from({length:7},(_,i)=>{const v=new Date(d);v.setDate(d.getDate()+i);return calendarDay(v,m);}).join("")+'</div>';
+ }
+ html+=headerSection("Sessões registradas no mês","Detalhes completos do que foi estudado.");
+ const rows=data.sessions.filter(s=>{const d=parseISODate(s.date);return d.getFullYear()===y&&d.getMonth()===m;});
+ html+='<div class="records">'+(rows.length?rows.slice().reverse().map(s=>'<article class="record"><div><strong>'+esc(s.date)+' · '+esc(s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):s.lesson||"Estudo")+'</strong><p>'+(s.minutes||0)+' min'+(s.pageStart&&s.pageEnd?' · páginas '+s.pageStart+'–'+s.pageEnd:'')+(s.videosDone?' · '+s.videosDone+' videoaulas':'')+(s.total?' · '+s.correct+'/'+s.total+' questões':'')+'</p>'+(s.notes?'<p>'+esc(s.notes)+'</p>':'')+'</div></article>').join(""):'<div class="empty">Nenhuma sessão neste mês.</div>')+'</div>';
+ document.getElementById("viewRoot").innerHTML=html;
+ document.getElementById("calPrev").onclick=()=>{if(calendarMode==="month")calendarCursor.setMonth(m-1);else calendarCursor.setDate(calendarCursor.getDate()-7);renderCalendar();};
+ document.getElementById("calNext").onclick=()=>{if(calendarMode==="month")calendarCursor.setMonth(m+1);else calendarCursor.setDate(calendarCursor.getDate()+7);renderCalendar();};
+ document.getElementById("calToday").onclick=()=>{calendarCursor=new Date();renderCalendar();};
+ document.querySelectorAll("[data-cal-mode]").forEach(b=>b.onclick=()=>{calendarMode=b.dataset.calMode;renderCalendar();});
+}
+
 function render(){
  const root=document.getElementById("viewRoot");
  if(currentView==="overview")renderOverview();
  if(currentView==="schedule")renderSchedule();
  if(currentView==="syllabus")renderSyllabus();
  if(currentView==="courses")renderCourses();
+ if(currentView==="notebook")renderNotebook();
+ if(currentView==="calendar")renderCalendar();
  if(currentView==="diary")renderDiary();
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===currentView));
  window.scrollTo({top:0,behavior:"smooth"});
