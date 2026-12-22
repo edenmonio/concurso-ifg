@@ -551,7 +551,7 @@ function topicTrackerHtml(t){
  }).join(""):'<div class="empty compact-empty">Adicione aqui cada PDF ou conjunto de videoaulas deste tópico.</div>';
  const mastery=(data.mastery&&data.mastery[t.key])||"";
  return '<details class="topic-tracker" data-topic-tracker="'+t.key+'"><summary>Materiais e acompanhamento · '+parts.length+' materiais · '+sessions.length+' registros</summary>'+
- '<div class="parts-panel"><strong>Materiais deste tópico</strong><form class="part-add-form" data-part-add="'+t.key+'"><select name="kind"><option value="pdf">PDF</option><option value="video">Videoaulas</option></select><input name="title" placeholder="Nome do PDF ou conjunto de aulas"><input name="total" type="number" min="1" required placeholder="Total de páginas/aulas"><button class="mini-action" type="submit">Adicionar</button><select name="uploadedPdfId"><option value="">Ou vincular PDF já enviado (opcional)</option>'+uploadedPdfOptions+'</select></form><div class="material-progress-list">'+partsHtml+'</div></div>'+
+ '<div class="parts-panel"><strong>Materiais deste tópico</strong><form class="part-add-form" data-part-add="'+t.key+'"><select name="kind"><option value="pdf">PDF</option><option value="video">Videoaulas</option></select><input name="title" placeholder="Nome do PDF ou conjunto de aulas"><input name="total" type="number" min="1" required placeholder="Total de páginas/aulas"><button class="mini-action" type="submit">Adicionar</button><select name="uploadedPdfId"><option value="">PDF já enviado na aba Materiais (opcional)</option>'+uploadedPdfOptions+'</select></form><div class="material-progress-list">'+partsHtml+'</div></div>'+
  '<div class="tracker-summary"><span>Páginas lidas: <b>'+stats.pages+'</b></span><span>Videoaulas: <b>'+stats.videos+'</b></span><span>Questões: <b>'+stats.questions+'</b> ('+stats.correct+' acertos)</span><span>Tempo: <b>'+formatStudyDuration(stats.minutes)+'</b></span></div>'+
  '<form class="activity-form" data-topic-log="'+t.key+'"><input type="hidden" name="topicKey" value="'+t.key+'"><strong>Registrar o que você fez hoje</strong><div class="activity-grid">'+
  '<div class="field"><label>Atividade</label><select name="activityType"><option value="reading">Leitura de PDF</option><option value="video">Videoaula</option><option value="questions">Questões</option><option value="review">Revisão / resumo</option></select></div>'+
@@ -593,7 +593,7 @@ function timerBellTone(freq,when,duration,volume){
 function playTimerChime(kind){
  if(data&&data.timerSoundEnabled===false)return;
  if(!getTimerAudioContext())return;
- if(kind==="start"){timerBellTone(988,0,.22,.11);return;}
+ if(kind==="start"){timerBellTone(1046,0,.68,.13);return;}
  [[784,0],[988,.16],[1175,.34],[988,.53],[1318,.74]].forEach(x=>timerBellTone(x[0],x[1],.34,.12));
 }
 let studyTimer={mode:"study",minutes:90,remaining:5400,running:false,interval:null,intervalOwner:null,endsAt:null,topicKey:"",subject:"esp",course:"",lesson:""};
