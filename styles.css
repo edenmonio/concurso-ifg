@@ -171,3 +171,14 @@
  .subnav-item{white-space:nowrap;padding:9px 11px}
  .planned-actions{grid-column:2;justify-content:flex-start}
 }
+.topic-status{display:inline-flex;padding:4px 8px;border-radius:20px;background:#eef2f3;color:#667780;font-size:10px;font-weight:750}
+.topic-status.status-em-andamento{background:#fff4df;color:#8a6226}
+.topic-status.status-estudado{background:#eaf3f1;color:#276b65}
+.topic-status.status-revisado{background:#e9f1fb;color:#3d6592}
+.mastery-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,260px);align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line);margin-top:12px}
+.mastery-panel label{font-size:11px;font-weight:750;color:var(--ink)}
+.mastery-panel select{border:1px solid #dbe3e6;border-radius:8px;padding:8px;background:#fff;color:var(--ink);font:inherit;font-size:11px}
+.mastery-panel small{grid-column:1/-1;font-size:10px;color:#87949a}
+.material-actions{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.part-add-form select[name="uploadedPdfId"]{grid-column:1/-1}
+@media(max-width:650px){.mastery-panel{grid-template-columns:1fr}.mastery-panel small{grid-column:auto}}
