@@ -631,20 +631,29 @@ function integratedDefaultTask(track,index,date){
  return cycle[index%cycle.length];
 }
 function integratedWeekDates(){
- const now=parseISODate(localISODate(new Date())),monday=new Date(now);
- monday.setDate(now.getDate()-((now.getDay()+6)%7)+integratedWeekOffset*7);
- return Array.from({length:5},(_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return localISODate(d);});
+ const holidays=new Set(["2026-12-25","2027-01-01"]);
+ if(integratedWeekOffset===0) return ["2026-12-23","2026-12-24"];
+ const monday=parseISODate("2026-12-28");
+ monday.setDate(monday.getDate()+(integratedWeekOffset-1)*7);
+ const dates=[];
+ for(let i=0;i<5;i++){
+  const d=new Date(monday);d.setDate(monday.getDate()+i);
+  const iso=localISODate(d);
+  if(!holidays.has(iso))dates.push(iso);
+ }
+ return dates;
 }
 function renderIntegratedPlanning(){
- const blocksPerDay=Math.min(4,Math.max(2,Number(data.integratedBlocksPerDay)||4)),totalBlocks=blocksPerDay*5;
+ const dates=integratedWeekDates();
+ const blocksPerDay=Math.min(4,Math.max(2,Number(data.integratedBlocksPerDay)||4)),totalBlocks=blocksPerDay*dates.length;
  const share=Math.min(90,Math.max(50,Number(data.integratedIFGShare)||70)),unbCount=Math.round(totalBlocks*(100-share)/100),unbPositions=new Set(Array.from({length:unbCount},(_,i)=>Math.floor((i+.5)*totalBlocks/Math.max(1,unbCount))));
- const dates=integratedWeekDates(),today=localISODate(new Date()),start=parseISODate(dates[0]),end=parseISODate(dates[4]);
+ const today=localISODate(new Date()),start=parseISODate(dates[0]),end=parseISODate(dates[dates.length-1]);
  const dateRange=start.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})+" – "+end.toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"});
  const blocksIFG=totalBlocks-unbCount,blocksUnB=unbCount;
  let html=planningTabsHtml()+headerSection("Agenda integrada — IFG + UnB","Uma única rotina semanal para as duas preparações. A divisão inicial reserva 70% do tempo ao concurso e 30% ao mestrado; você pode ajustar e trocar qualquer bloco.");
  html+='<div class="integrated-controls card"><div><strong>Divisão do tempo</strong><p class="small-note">Cada bloco tem 90 minutos. Escolha quantos blocos cabem na sua rotina de segunda a sexta.</p></div><label class="integrated-share-control">Tempo para o IFG <select id="integratedShare">'+[50,55,60,65,70,75,80,85,90].map(v=>'<option value="'+v+'" '+(share===v?"selected":"")+'>'+v+'% IFG · '+(100-v)+'% UnB</option>').join("")+'</select></label><label class="integrated-share-control">Blocos por dia <select id="integratedBlocks">'+[2,3,4].map(v=>'<option value="'+v+'" '+(blocksPerDay===v?"selected":"")+'>'+v+' blocos · '+(v*1.5).toLocaleString("pt-BR")+'h/dia</option>').join("")+'</select></label><label class="start-time-field">Começar às <input id="integratedStartTime" type="time" value="'+esc(data.scheduleStart||"08:00")+'"></label></div>';
  html+='<div class="grid metrics integrated-metrics"><div class="card"><div class="metric-label">IFG NA SEMANA</div><div class="metric-value">'+(blocksIFG*1.5).toLocaleString("pt-BR",{maximumFractionDigits:1})+'h</div><div class="metric-note">'+blocksIFG+' blocos · concurso</div></div><div class="card"><div class="metric-label">UNB NA SEMANA</div><div class="metric-value">'+(blocksUnB*1.5).toLocaleString("pt-BR",{maximumFractionDigits:1})+'h</div><div class="metric-note">'+blocksUnB+' blocos · mestrado</div></div><div class="card"><div class="metric-label">CARGA PLANEJADA</div><div class="metric-value">'+(totalBlocks*1.5).toLocaleString("pt-BR",{maximumFractionDigits:1})+'h</div><div class="metric-note">'+totalBlocks+' blocos · '+blocksPerDay+' por dia</div></div><div class="card"><div class="metric-label">SEMANA</div><div class="metric-value">'+(integratedWeekOffset===0?"Atual":integratedWeekOffset>0?"+"+integratedWeekOffset:integratedWeekOffset)+'</div><div class="metric-note">'+dateRange+'</div></div></div>';
- html+='<div class="integrated-week-nav"><button class="filter-btn" data-int-week="-1">← Semana anterior</button><strong>'+dateRange+'</strong><button class="filter-btn" data-int-week="1">Próxima semana →</button></div>';
+ html+='<div class="integrated-week-nav"><button class="filter-btn" data-int-week="-1">← Período anterior</button><strong>'+dateRange+'</strong><button class="filter-btn" data-int-week="1">Próximo período →</button></div>';
  html+='<div class="integrated-days">';
  let globalIndex=0,ifgIndex=0,unbIndex=0;
  dates.forEach((date,dayIndex)=>{
