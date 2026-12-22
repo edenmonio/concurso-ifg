@@ -1202,7 +1202,59 @@ document.addEventListener("click",e=>{
  if(action==="done"&&id.indexOf("review-")===0)data.dayStatus[date][id]="done";
  saveData();render();
 });
-document.getElementById("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ifg-bibliotecario-dados.json";a.click();URL.revokeObjectURL(a.href);toast("Arquivo de backup exportado.");});
-document.getElementById("importFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=JSON.parse(reader.result);if(!imported||typeof imported!=="object"||!imported.checks||!Array.isArray(imported.sessions))throw new Error("Formato inválido");if(!confirm("Importar este arquivo? Os dados atuais deste painel serão substituídos."))return;data=imported;saveData();render();toast("Dados importados.");}catch(err){toast("Não foi possível importar esse arquivo.");}};reader.readAsText(file);e.target.value="";});
+
+function bufferToBase64(buffer){
+ const bytes=new Uint8Array(buffer);let binary="";const step=0x8000;
+ for(let i=0;i<bytes.length;i+=step)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+step,bytes.length)));
+ return btoa(binary);
+}
+function base64ToBlob(value,type){
+ const binary=atob(value),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return new Blob([bytes],{type:type||"application/pdf"});
+}
+async function exportFullBackup(){
+ try{
+  const db=await openPdfDB();
+  const rows=await new Promise((resolve,reject)=>{
+   const request=db.transaction("pdfs").objectStore("pdfs").getAll();
+   request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);
+  });
+  db.close();
+  const pdfFiles=[];
+  for(const item of rows){if(item.blob)pdfFiles.push({id:item.id,type:item.blob.type||"application/pdf",base64:bufferToBase64(await item.blob.arrayBuffer())});}
+  const payload={format:"ifg-bibliotecario-backup-v2",data,pdfFiles,createdAt:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(payload)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="ifg-bibliotecario-backup-completo.json";link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast("Backup completo exportado · "+pdfFiles.length+" PDF(s).");
+ }catch(error){console.error(error);toast("Não foi possível criar o backup completo. Confira o espaço disponível.");}
+}
+async function importFullBackup(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ try{
+  const parsed=JSON.parse(await file.text());
+  const isFull=parsed&&parsed.format==="ifg-bibliotecario-backup-v2"&&parsed.data&&Array.isArray(parsed.pdfFiles);
+  const imported=isFull?parsed.data:parsed;
+  if(!imported||typeof imported!=="object"||!imported.checks||!Array.isArray(imported.sessions))throw new Error("Formato inválido");
+  if(!confirm("Importar este backup? Os registros atuais deste painel serão substituídos."))return;
+  if(isFull){
+   const db=await openPdfDB();
+   await new Promise((resolve,reject)=>{
+    const tx=db.transaction("pdfs","readwrite"),store=tx.objectStore("pdfs");
+    store.clear();
+    parsed.pdfFiles.forEach(item=>store.put({id:item.id,blob:base64ToBlob(item.base64,item.type)}));
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Importação cancelada"));
+   });
+   db.close();
+  }
+  data=imported;saveData();render();
+  toast(isFull?"Backup completo restaurado · "+parsed.pdfFiles.length+" PDF(s).":"Dados restaurados. Este backup antigo não contém os PDFs.");
+ }catch(error){console.error(error);toast("Não foi possível importar esse arquivo.");}
+ finally{event.target.value="";}
+}
+document.getElementById("exportBtn").addEventListener("click",exportFullBackup);
+document.getElementById("importFile").addEventListener("change",importFullBackup);
 bindGlobalTimer();
 render();
