@@ -462,3 +462,38 @@ body{
  #viewRoot .course-map,#viewRoot .topic-tracker{margin-left:25px}
  #viewRoot .topic-tracker .tracker-summary{display:grid;grid-template-columns:1fr 1fr}
 }
+
+
+/* Agenda integrada IFG + UnB */
+.integrated-controls{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(180px,.8fr) minmax(140px,.6fr);align-items:end;gap:16px;margin:0 0 15px}
+.integrated-controls strong{font-size:14px;color:#294866}
+.integrated-controls .small-note{margin:4px 0 0}
+.integrated-share-control,.integrated-controls .start-time-field{display:grid;gap:6px;font-size:11px;font-weight:700;color:#61758a}
+.integrated-share-control select,.integrated-controls input{width:100%;border:1px solid #dce5ef;border-radius:8px;background:#fff;color:#29445f;padding:9px 10px;font:inherit;font-size:13px}
+.integrated-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+.integrated-week-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 12px}
+.integrated-week-nav strong{font-size:13px;color:#5b6f83}
+.integrated-days{display:grid;gap:12px}
+.integrated-day{background:#fff;border:1px solid #dfe7f0;border-radius:12px;padding:15px 17px}
+.integrated-day.is-today{border-color:#8ba9cc;box-shadow:0 0 0 2px rgba(40,90,150,.07)}
+.integrated-day-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.integrated-day-head h3{font-size:14px;text-transform:capitalize;color:#294866;margin:0}
+.integrated-day-head small{font-size:10px;letter-spacing:.07em;color:#8494a5;font-weight:750}
+.integrated-day-head .pill{background:#eef3f9;color:#496987;font-size:10px}
+.integrated-block{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:11px;align-items:center;padding:10px 0;border-top:1px solid #eef2f6}
+.integrated-block-index{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:800;background:#edf3fa;color:#315d8e}
+.track-unb .integrated-block-index{background:#f2edf6;color:#76578a}
+.integrated-block-main{min-width:0;display:grid;gap:5px}
+.integrated-block-meta{display:flex;align-items:center;gap:9px;font-size:10px;color:#8392a2}
+.integrated-track{font-weight:800;letter-spacing:.04em;color:#315d8e}
+.track-unb .integrated-track{color:#795d8c}
+.integrated-block select{width:100%;max-width:560px;border:1px solid #dce5ef;border-radius:7px;background:#fff;color:#304b67;padding:8px 10px;font:inherit;font-size:12px}
+.integrated-done{border:1px solid #d9e3ed;background:#f7f9fc;color:#536e88;border-radius:7px;padding:7px 10px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.integrated-done.is-done{border-color:#cfe5d9;background:#edf7f0;color:#34704d}
+.integrated-legend{display:flex;gap:18px;flex-wrap:wrap;margin:13px 2px;color:#718297;font-size:11px}
+.integrated-legend span{display:flex;align-items:center;gap:6px}
+.integrated-legend i{width:9px;height:9px;border-radius:3px;background:#8ba9cc}
+.integrated-legend .legend-unb{background:#b59ac6}
+.integrated-note{margin-top:14px}
+@media(max-width:900px){.integrated-controls{grid-template-columns:1fr 1fr}.integrated-controls>div:first-child{grid-column:1/-1}.integrated-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.integrated-controls{grid-template-columns:1fr}.integrated-controls>div:first-child{grid-column:auto}.integrated-week-nav{flex-wrap:wrap}.integrated-week-nav strong{order:-1;width:100%;text-align:center}.integrated-day{padding:12px}.integrated-block{grid-template-columns:30px minmax(0,1fr)}.integrated-block-main{min-width:0}.integrated-block-meta{gap:6px;flex-wrap:wrap}.integrated-block select{font-size:11px}.integrated-done{grid-column:2;justify-self:start}.integrated-metrics{gap:9px}}
