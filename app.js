@@ -398,7 +398,8 @@ const weekly = [
 const defaultData = {checks:{},stages:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]};
 let data = loadData();
 let currentView = "overview";
-let planningTab = "agenda";
+let planningTab = "integrated";
+let integratedWeekOffset = 0;
 let studyTab = "diary";
 let selectedSubject = "all";
 function loadData(){try{
@@ -600,12 +601,72 @@ function dailyStudyMinutes(){const d=localISODate(new Date());return data.sessio
 function timerHtml(){return '<div class="timer-page"><div class="timer-intro"><div><div class="metric-label">SUA CENTRAL DE FOCO</div><h2>Timer de estudo</h2><p>Blocos de 90 minutos, pausas curtas e pausa longa, sem misturar descanso com horas líquidas.</p></div><div class="timer-today"><span>TEMPO LÍQUIDO REGISTRADO</span><strong>'+dailyStudyMinutes()+'</strong><small>minutos hoje</small></div></div><div class="card timer-main"><select id="timerMode" hidden><option value="study">Estudo</option><option value="short">Pausa curta</option><option value="long">Pausa longa</option></select><div class="timer-mode-row"><button type="button" data-timer-preset="study" class="'+(studyTimer.mode==="study"?"active":"")+'">Estudo · 90 min</button><button type="button" data-timer-preset="short" class="'+(studyTimer.mode==="short"?"active":"")+'">Pausa curta · 15 min</button><button type="button" data-timer-preset="long" class="'+(studyTimer.mode==="long"?"active":"")+'">Pausa longa · 30 min</button></div><div class="timer-clock" id="timerClock">90:00</div><div class="timer-progress"><span id="timerProgress"></span></div><div class="timer-status" id="timerStatus">Pronto para começar</div><div class="timer-settings"><div class="field"><label for="timerMinutes">Duração personalizada (minutos)</label><input id="timerMinutes" type="number" min="1" max="240" value="'+studyTimer.minutes+'"></div><div class="field"><label for="timerTopic">Tópico do edital</label><select id="timerTopic"><option value="">Estudo geral</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label for="timerSubject">Disciplina (se não vincular tópico)</label><select id="timerSubject">'+subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("")+'<option value="rev">Revisão</option></select></div><div class="field"><label for="timerCourse">Curso / professor</label><input id="timerCourse" placeholder="Ex.: Biblioteconomia IFG — Wesley Leite"></div><div class="field full"><label for="timerLesson">Aula / PDF / páginas</label><input id="timerLesson" placeholder="Ex.: Aula 03 · PDF páginas 10–20"></div></div><div class="timer-buttons"><button class="primary" id="timerStart">Iniciar / retomar</button><button class="mini-action secondary" id="timerPause">Pausar</button><button class="mini-action secondary" id="timerReset">Reiniciar</button><button class="mini-action" id="timerFinish">Finalizar e salvar</button></div></div><div class="grid two-col timer-info"><div class="card"><h3 class="card-title">Como funciona</h3><p>O tempo só conta enquanto o timer está rodando. Pausar interrompe a contagem; ao finalizar, apenas os minutos efetivamente estudados entram no diário e na meta líquida.</p><p>Pausas de 15 e 30 minutos não entram nas horas estudadas.</p></div><div class="card"><h3 class="card-title">Sua rotina</h3><div class="progress-row"><span>Blocos de estudo</span><strong>4 × 90 min</strong></div><div class="progress-row"><span>Pausas curtas</span><strong>2 × 15 min</strong></div><div class="progress-row"><span>Pausa longa / almoço</span><strong>30 min</strong></div></div></div></div>';}
 function renderTimer(){document.getElementById("viewRoot").innerHTML=planningTabsHtml()+headerSection("Timer","Inicie uma sessão, vincule-a a um tópico e continue navegando pelo painel enquanto o cronômetro roda.")+timerHtml();bindTimer();document.querySelectorAll("[data-timer-preset]").forEach(b=>b.onclick=()=>{const mode=b.dataset.timerPreset,n=({study:90,short:15,long:30})[mode];timerStopInterval();studyTimer.running=false;studyTimer.mode=mode;studyTimer.minutes=n;studyTimer.remaining=n*60;renderTimer();document.querySelectorAll("[data-timer-preset]").forEach(x=>x.classList.toggle("active",x.dataset.timerPreset===mode));});}
 function planningTabsHtml(){
- return '<div class="subnav"><button class="subnav-item '+(planningTab==="agenda"?"active":"")+'" data-planning-tab="agenda">Agenda</button><button class="subnav-item '+(planningTab==="calendar"?"active":"")+'" data-planning-tab="calendar">Calendário</button><button class="subnav-item '+(planningTab==="timer"?"active":"")+'" data-planning-tab="timer">Timer</button></div>';
+ return '<div class="subnav"><button class="subnav-item '+(planningTab==="integrated"?"active":"")+'" data-planning-tab="integrated">Agenda integrada</button><button class="subnav-item '+(planningTab==="agenda"?"active":"")+'" data-planning-tab="agenda">Agenda IFG</button><button class="subnav-item '+(planningTab==="calendar"?"active":"")+'" data-planning-tab="calendar">Calendário</button><button class="subnav-item '+(planningTab==="timer"?"active":"")+'" data-planning-tab="timer">Timer</button></div>';
 }
 function studyTabsHtml(){
  return '<div class="subnav"><button class="subnav-item '+(studyTab==="diary"?"active":"")+'" data-study-tab="diary">Diário</button><button class="subnav-item '+(studyTab==="notebook"?"active":"")+'" data-study-tab="notebook">Caderno</button><button class="subnav-item '+(studyTab==="courses"?"active":"")+'" data-study-tab="courses">Materiais</button><button class="subnav-item '+(studyTab==="reviews"?"active":"")+'" data-study-tab="reviews">Revisões</button><button class="subnav-item '+(studyTab==="performance"?"active":"")+'" data-study-tab="performance">Desempenho</button></div>';
 }
-function renderPlanning(){if(planningTab==="calendar")return renderCalendar();if(planningTab==="timer")return renderTimer();return renderSchedule();}
+function renderPlanning(){if(planningTab==="integrated")return renderIntegratedPlanning();if(planningTab==="calendar")return renderCalendar();if(planningTab==="timer")return renderTimer();return renderSchedule();}
+const integratedTasks=[
+ {id:"ifg-esp",track:"IFG",label:"Biblioteconomia e Ciência da Informação"},
+ {id:"ifg-port",track:"IFG",label:"Língua Portuguesa"},
+ {id:"ifg-leg",track:"IFG",label:"Legislação"},
+ {id:"ifg-rlm",track:"IFG",label:"Raciocínio Lógico-Matemático"},
+ {id:"ifg-info",track:"IFG",label:"Informática"},
+ {id:"ifg-questions",track:"IFG",label:"Questões e revisão do concurso"},
+ {id:"unb-biblio",track:"UnB",label:"Leitura da bibliografia"},
+ {id:"unb-project",track:"UnB",label:"Projeto de pesquisa"},
+ {id:"unb-research",track:"UnB",label:"Pesquisa e delimitação do tema"},
+ {id:"unb-selection",track:"UnB",label:"Seleção, documentos e inscrição"},
+ {id:"unb-writing",track:"UnB",label:"Treino para a prova escrita"},
+ {id:"unb-oral",track:"UnB",label:"Preparação para a prova oral"}
+];
+function integratedDefaultTask(track,index,date){
+ if(track==="IFG"){
+  const rotation=["ifg-esp","ifg-port","ifg-esp","ifg-esp","ifg-rlm","ifg-esp","ifg-leg","ifg-esp","ifg-info","ifg-esp","ifg-port","ifg-esp","ifg-leg","ifg-questions"];
+  return rotation[index%rotation.length];
+ }
+ const day=parseISODate(date),waiver=parseISODate("2027-01-25"),written=parseISODate("2027-03-05");
+ const cycle=day<waiver?["unb-biblio","unb-project","unb-research"]:day<=written?["unb-biblio","unb-project","unb-selection","unb-writing"]:["unb-biblio","unb-writing","unb-project","unb-oral"];
+ return cycle[index%cycle.length];
+}
+function integratedWeekDates(){
+ const now=parseISODate(localISODate(new Date())),monday=new Date(now);
+ monday.setDate(now.getDate()-((now.getDay()+6)%7)+integratedWeekOffset*7);
+ return Array.from({length:5},(_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return localISODate(d);});
+}
+function renderIntegratedPlanning(){
+ const share=Math.min(90,Math.max(50,Number(data.integratedIFGShare)||70)),unbCount=Math.round(20*(100-share)/100),unbPositions=new Set(Array.from({length:unbCount},(_,i)=>Math.floor((i+.5)*20/Math.max(1,unbCount))));
+ const dates=integratedWeekDates(),today=localISODate(new Date()),start=parseISODate(dates[0]),end=parseISODate(dates[4]);
+ const dateRange=start.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})+" – "+end.toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"});
+ const blocksIFG=20-unbCount,blocksUnB=unbCount;
+ let html=planningTabsHtml()+headerSection("Agenda integrada — IFG + UnB","Uma única rotina semanal para as duas preparações. A divisão inicial reserva 70% do tempo ao concurso e 30% ao mestrado; você pode ajustar e trocar qualquer bloco.");
+ html+='<div class="integrated-controls card"><div><strong>Divisão do tempo</strong><p class="small-note">Cada bloco tem 90 minutos. A semana-modelo considera 20 blocos de segunda a sexta.</p></div><label class="integrated-share-control">Tempo para o IFG <select id="integratedShare">'+[50,55,60,65,70,75,80,85,90].map(v=>'<option value="'+v+'" '+(share===v?"selected":"")+'>'+v+'% IFG · '+(100-v)+'% UnB</option>').join("")+'</select></label><label class="start-time-field">Começar às <input id="integratedStartTime" type="time" value="'+esc(data.scheduleStart||"08:00")+'"></label></div>';
+ html+='<div class="grid metrics integrated-metrics"><div class="card"><div class="metric-label">IFG NA SEMANA</div><div class="metric-value">'+(blocksIFG*1.5).toLocaleString("pt-BR",{maximumFractionDigits:1})+'h</div><div class="metric-note">'+blocksIFG+' blocos · concurso</div></div><div class="card"><div class="metric-label">UNB NA SEMANA</div><div class="metric-value">'+(blocksUnB*1.5).toLocaleString("pt-BR",{maximumFractionDigits:1})+'h</div><div class="metric-note">'+blocksUnB+' blocos · mestrado</div></div><div class="card"><div class="metric-label">CARGA PLANEJADA</div><div class="metric-value">30h</div><div class="metric-note">20 blocos de 90 minutos</div></div><div class="card"><div class="metric-label">SEMANA</div><div class="metric-value">'+(integratedWeekOffset===0?"Atual":integratedWeekOffset>0?"+"+integratedWeekOffset:integratedWeekOffset)+'</div><div class="metric-note">'+dateRange+'</div></div></div>';
+ html+='<div class="integrated-week-nav"><button class="filter-btn" data-int-week="-1">← Semana anterior</button><strong>'+dateRange+'</strong><button class="filter-btn" data-int-week="1">Próxima semana →</button></div>';
+ html+='<div class="integrated-days">';
+ let globalIndex=0,ifgIndex=0,unbIndex=0;
+ dates.forEach((date,dayIndex)=>{
+  const d=parseISODate(date),status=data.integratedStatus||{},completed=Array.from({length:4},(_,b)=>status[date+"-"+b]==="done").filter(Boolean).length;
+  html+='<section class="integrated-day '+(date===today?"is-today":"")+'"><div class="integrated-day-head"><div><h3>'+d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})+'</h3><small>'+(date===today?"HOJE":"4 BLOCOS · 6H")+'</small></div><span class="pill">'+completed+'/4 feitos</span></div>';
+  for(let block=1;block<=4;block++){
+   const isUnB=unbPositions.has(globalIndex),track=isUnB?"UnB":"IFG",ix=isUnB?unbIndex++:ifgIndex++;
+   const fallback=integratedDefaultTask(track,ix,date),key=date+"-"+(block-1),selected=(data.integratedPlan||{})[key]||fallback;
+   const task=integratedTasks.find(x=>x.id===selected)||integratedTasks.find(x=>x.id===fallback),done=status[key]==="done";
+   html+='<article class="integrated-block '+(track==="UnB"?"track-unb":"track-ifg")+'"><div class="integrated-block-index">B'+block+'</div><div class="integrated-block-main"><div class="integrated-block-meta"><span class="integrated-track">'+track+'</span><span>'+scheduleBlockTime(block)+'</span><span>90 min</span></div><select data-int-block="'+key+'" aria-label="Atividade do bloco '+block+' de '+d.toLocaleDateString("pt-BR")+'">'+integratedTasks.map(item=>'<option value="'+item.id+'" '+(item.id===task.id?"selected":"")+'>'+item.track+' · '+item.label+'</option>').join("")+'</select></div><button class="integrated-done '+(done?"is-done":"")+'" data-int-done="'+key+'">'+(done?"Feito ✓":"Marcar feito")+'</button></article>';
+   globalIndex++;
+  }
+  html+='</section>';
+ });
+ html+='</div><div class="integrated-legend"><span><i class="legend-ifg"></i> Concurso IFG</span><span><i class="legend-unb"></i> Mestrado UnB</span></div>';
+ html+='<div class="card integrated-note"><h3 class="card-title">Como usar esta agenda</h3><p class="small-note">Troque a atividade de qualquer bloco pelo menu. Marcar como feito registra apenas o andamento desta agenda integrada; os registros detalhados de Biblioteconomia, questões e materiais continuam no painel do IFG, e as atividades acadêmicas continuam no painel da UnB. A rotina é uma proposta inicial, não uma obrigação de cumprir seis horas todos os dias.</p></div>';
+ document.getElementById("viewRoot").innerHTML=html;
+ const shareSelect=document.getElementById("integratedShare");
+ if(shareSelect)shareSelect.addEventListener("change",()=>{data.integratedIFGShare=Number(shareSelect.value);saveData();renderIntegratedPlanning();});
+ const timeInput=document.getElementById("integratedStartTime");
+ if(timeInput)timeInput.addEventListener("change",()=>{data.scheduleStart=timeInput.value||"08:00";saveData();renderIntegratedPlanning();});
+ document.querySelectorAll("[data-int-block]").forEach(select=>select.addEventListener("change",()=>{data.integratedPlan=data.integratedPlan||{};data.integratedPlan[select.dataset.intBlock]=select.value;saveData();}));
+}
 function renderMyStudy(){if(studyTab==="notebook")return renderNotebook();if(studyTab==="courses")return renderCourses();if(studyTab==="reviews")return renderReviews();if(studyTab==="performance")return renderPerformance();return renderDiary();}
 function scheduleBlockTime(block){
  const p=(data.scheduleStart||"08:00").split(":").map(Number);let mins=(p[0]||0)*60+(p[1]||0);
@@ -874,6 +935,8 @@ document.addEventListener("click",e=>{
   setTimeout(()=>{const d=document.querySelector('[data-topic-tracker="'+key+'"]');if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"center"});}},80);return;
  }
  const p=e.target.closest("[data-planning-tab]");if(p){planningTab=p.dataset.planningTab;renderPlanning();return;}
+ const week=e.target.closest("[data-int-week]");if(week){integratedWeekOffset+=Number(week.dataset.intWeek)||0;renderIntegratedPlanning();return;}
+ const done=e.target.closest("[data-int-done]");if(done){data.integratedStatus=data.integratedStatus||{};const key=done.dataset.intDone;data.integratedStatus[key]=data.integratedStatus[key]==="done"?"pending":"done";saveData();renderIntegratedPlanning();return;}
  const s=e.target.closest("[data-study-tab]");if(s){studyTab=s.dataset.studyTab;renderMyStudy();return;}
 });
 document.addEventListener("click",e=>{
