@@ -80,23 +80,313 @@ const subjects = [
  ]}
 ];
 const courses = [
- {subject:"esp",title:"Biblioteconomia para IFG (Bibliotecário-Documentalista)",teacher:"Wesley Leite",type:"Principal",chapters:["Biblioteconomia e Ciência da Informação: conceitos iniciais","Organização e Administração de Bibliotecas","Biblioteca Universitária","Desenvolvimento de Coleções","Indexação","Catalogação: noções iniciais e representação descritiva","Catalogação: descrição bibliográfica (AACR2)","Pontos de acesso e dados de localização","MARC 21","CDD","Biblioteca Digital","Sistemas e Redes de Informação","Controle Bibliográfico","NBR 6023, NBR 6028, NBR 6029, NBR 10520 e NBR 14724","NBR ISO 2108 (ISBN)","Lei 4.084/1962"]},
- {subject:"esp",title:"Conhecimentos Específicos para UFS (Bibliotecário-Documentalista)",teacher:"Wesley Leite",type:"Complementar",chapters:["Representação Temática da Informação: Indexação e Política de Indexação. Linguagens de indexação."]},
- {subject:"esp",title:"Bibliotecário — Prefeitura de Lagoa da Prata/MG",teacher:"Wesley Leite",type:"Complementar",chapters:["Indexação: princípios, serviços e prática","Descritores, cabeçalhos de assunto, vocabulário controlado e tesauros","Elaboração de resumos, ontologias e taxonomias","Representação descritiva e temática: conceitos, objetivos, processos, instrumentos e produtos"]},
- {subject:"esp",title:"Conhecimentos Específicos para SEC-BA (Professor — Filosofia)",teacher:"Gabi Garcia",type:"Complementar",chapters:["Argumentação, falácias, inferência, silogismo e metalinguagem"]},
- {subject:"port",title:"Língua Portuguesa para IFG",teacher:"Felipe Luccas e Adriana Figueiredo",type:"Principal",chapters:["Ortografia e acentuação","Classes de palavras e colocação","Preposição e conjunção","Verbos","Formação de palavras","Sintaxe","Pontuação","Concordância","Regência e crase","Coesão, coerência e reescrita","Significação","Figuras de linguagem","Interpretação de textos","Variação linguística"]},
- {subject:"port",title:"Língua Portuguesa para UFS (Bibliotecário-Documentalista)",teacher:"Felipe Luccas e Adriana Figueiredo",type:"Complementar",chapters:["Compreensão e interpretação; tipologia e gêneros textuais; elementos de comunicação e funções da linguagem; reorganização da estrutura de orações e períodos; reescrita."]},
- {subject:"rlm",title:"Raciocínio Lógico-Matemático para SUFRAMA (Bibliotecário)",teacher:"Brunno Lima e Jhoni Zini",type:"Principal",chapters:["Estruturas lógicas: proposições e tabelas-verdade","Equivalências e negações lógicas","Diagramas lógicos","Lógica de argumentação","Teoria dos conjuntos","Conjuntos numéricos","Operações básicas, expressões, potenciação e radiciação","Potências de dez e unidades de medida","Frações, razão e proporção","Regra de três simples e composta","Porcentagem","Equações e inequações","Geometria plana","Geometria espacial","Análise combinatória","Probabilidade"]},
- {subject:"leg",title:"Legislação Aplicada à Administração Pública para IFG",teacher:"Antônio Daud",type:"Principal",chapters:["Lei 8.112/1990","Decreto 1.171/1994","Lei 12.527/2011 (LAI)","Lei 13.709/2018 (LGPD)","Lei 14.133/2021: licitações — partes 1 e 2","Lei 14.133/2021: contratos","Lei 8.429/1992: improbidade","Lei 9.784/1999: processo administrativo"]},
- {subject:"leg",title:"Direito Constitucional para IFG",teacher:"Curso Estratégia",type:"Complementar",chapters:["Administração Pública: organização e princípios","Título VIII: Educação, Cultura, Desporto, Ciência e Tecnologia"]},
- {subject:"leg",title:"Lei 11.892/2008 e Lei 9.394/1996 para IFG",teacher:"Leandro Thomazini e Carla Abreu",type:"Complementar",chapters:["Lei 11.892/2008 — Institutos Federais","Lei 9.394/1996 — LDB"]},
- {subject:"leg",title:"Plano de Carreira dos Cargos Técnico-Administrativos em Educação",teacher:"Curso IF Sudeste-MG · Estratégia",type:"Complementar",chapters:["Lei 11.091/2005 — Plano de Carreira dos TAE"]},
- {subject:"info",title:"Noções de Informática para IFG (Bibliotecário-Documentalista)",teacher:"Diego Carvalho",type:"Principal",chapters:["Internet","Intranet e extranet","E-mail, Outlook e Thunderbird","Segurança da informação","Malware, ataques e golpes","Dispositivos de armazenamento","Excel","Word","PowerPoint","Windows 11","Linux","Hardware","Software livre e proprietário","Microsoft Access"]},
- {subject:"info",title:"Passo Estratégico de Informática para Institutos Federais",teacher:"Diego Carvalho",type:"Complementar",chapters:["Usar como reforço para Windows 10/11, navegadores, Office 365 e LibreOffice 7; conferir os PDFs/aulas disponíveis no curso."]},
- {subject:"esp",title:"Conhecimentos Específicos para UFG (Bibliotecário-Documentalista)",teacher:"Wesley Leite",type:"Complementar",chapters:["Organização da informação, representação descritiva e temática, indexação, serviços e gestão de bibliotecas. Conferir o índice disponível no curso."]},
- {subject:"esp",title:"Conhecimentos Específicos para SUFRAMA (Bibliotecário)",teacher:"Wesley Leite",type:"Complementar",chapters:["Biblioteconomia e Ciência da Informação, organização e tratamento da informação, fontes e serviços. Conferir o índice disponível no curso."]},
- {subject:"rlm",title:"Raciocínio Lógico-Matemático para MP-GO",teacher:"Estratégia Concursos",type:"Complementar",chapters:["Lógica proposicional, argumentação, conjuntos, análise combinatória e probabilidade."]},
- {subject:"leg",title:"Legislação e Ética na Administração Pública para IFG",teacher:"Tiago Zanolla",type:"Complementar · Pré-edital",chapters:["Lei 8.112/1990, Decreto 1.171/1994, ética no serviço público e legislação administrativa. Conferir a cobertura de cada norma no PDF do curso."]}
+ {
+  "id": "secba-filosofia",
+  "subject": "rlm",
+  "title": "Conhecimentos Específicos para SEC-BA (Professor da Educação Básica - Filosofia)",
+  "teacher": "Gabi Garcia",
+  "stage": "Pré-Edital",
+  "legacyTitles": [
+   "Conhecimentos Específicos para SEC-BA (Professor — Filosofia)"
+  ],
+  "chapters": [
+   "Argumentação, falácias, inferência, silogismo e metalinguagem"
+  ],
+  "indexNote": "Eixo de conteúdo cadastrado; número de aula e página ainda precisam ser conferidos no índice/PDF."
+ },
+ {
+  "id": "ufs-biblioteconomia",
+  "subject": "esp",
+  "title": "Conhecimentos Específicos para UFS (Bibliotecário-Documentalista)",
+  "teacher": "Wesley Leite",
+  "stage": "Pré-Edital",
+  "legacyTitles": [],
+  "chapters": [
+   "Representação temática da informação: indexação",
+   "Política de indexação",
+   "Linguagens de indexação"
+  ],
+  "indexNote": "Eixos de conteúdo cadastrados; confirmar o módulo e a aula correspondentes no índice/PDF."
+ },
+ {
+  "id": "lagoa-biblioteconomia",
+  "subject": "esp",
+  "title": "Conhecimentos Específicos para Prefeitura de Lagoa da Prata-MG (Bibliotecário)",
+  "teacher": "Wesley Leite",
+  "stage": "Pós-edital",
+  "legacyTitles": [
+   "Bibliotecário — Prefeitura de Lagoa da Prata/MG"
+  ],
+  "chapters": [
+   "Indexação: princípios, serviços e prática",
+   "Descritores, cabeçalhos de assunto, vocabulário controlado e tesauros",
+   "Elaboração de resumos, ontologias e taxonomias",
+   "Representação descritiva e temática: conceitos, objetivos, processos, instrumentos e produtos"
+  ],
+  "indexNote": "Eixos de conteúdo cadastrados; confirmar o módulo e a aula correspondentes no índice/PDF."
+ },
+ {
+  "id": "ufg-biblioteconomia",
+  "subject": "esp",
+  "title": "Conhecimentos Específicos para UFG (Bibliotecário / Documentalista)",
+  "teacher": "Wesley Leite",
+  "stage": "Pré-Edital",
+  "legacyTitles": [
+   "Conhecimentos Específicos para UFG (Bibliotecário-Documentalista)"
+  ],
+  "chapters": [
+   "Organização da informação",
+   "Representação descritiva e temática",
+   "Indexação",
+   "Serviços de bibliotecas",
+   "Gestão de bibliotecas"
+  ],
+  "indexNote": "Resumo de cobertura cadastrado; consultar o índice do curso para identificar a aula exata."
+ },
+ {
+  "id": "suframa-biblioteconomia",
+  "subject": "esp",
+  "title": "Conhecimentos Específicos para SUFRAMA (Bibliotecário)",
+  "teacher": "Wesley Leite",
+  "stage": "Pré-Edital",
+  "legacyTitles": [],
+  "chapters": [
+   "Biblioteconomia e Ciência da Informação",
+   "Organização e tratamento da informação",
+   "Fontes de informação",
+   "Serviços de informação"
+  ],
+  "indexNote": "Resumo de cobertura cadastrado; consultar o índice do curso para identificar a aula exata."
+ },
+ {
+  "id": "informatica-ifg",
+  "subject": "info",
+  "title": "Informática para IFG",
+  "teacher": "Diego Carvalho",
+  "stage": "Pós-edital",
+  "legacyTitles": [],
+  "chapters": [],
+  "indexNote": "Índice ainda não cadastrado no painel. O curso foi incluído no catálogo, mas não vou atribuir aulas sem consultar seus módulos/PDFs."
+ },
+ {
+  "id": "portugues-ufs",
+  "subject": "port",
+  "title": "Língua Portuguesa para UFS (Bibliotecário-Documentalista)",
+  "teacher": "Felipe Luccas · Adriana Figueiredo",
+  "stage": "Pré-Edital",
+  "legacyTitles": [],
+  "chapters": [
+   "Compreensão e interpretação de textos",
+   "Tipologia e gêneros textuais",
+   "Elementos de comunicação e funções da linguagem",
+   "Reorganização da estrutura de orações e períodos",
+   "Reescrita"
+  ],
+  "indexNote": "Eixos de conteúdo cadastrados; confirmar o módulo e a aula correspondentes no índice/PDF."
+ },
+ {
+  "id": "leis-if-sudeste",
+  "subject": "leg",
+  "title": "Lei nº 11.091/2005 + Lei nº 11.892/2008 + Lei nº 9.394/1996 + Lei nº 12.711/2012 para IF Sudeste-MG (Assistente em Administração)",
+  "teacher": "Leandro Thomazini · Mariana Paludetto · Carla Abreu · Mardem Ribeiro",
+  "stage": "Pós-edital",
+  "legacyTitles": [
+   "Plano de Carreira dos Cargos Técnico-Administrativos em Educação"
+  ],
+  "chapters": [
+   "Lei nº 11.091/2005 — Plano de Carreira dos Cargos Técnico-Administrativos em Educação",
+   "Lei nº 11.892/2008 — Rede Federal de Educação Profissional, Científica e Tecnológica",
+   "Lei nº 9.394/1996 — Lei de Diretrizes e Bases da Educação Nacional",
+   "Lei nº 12.711/2012 — Política de reserva de vagas"
+  ],
+  "indexNote": "As leis constam no título/cobertura do curso; a divisão em módulos e aulas precisa ser conferida no índice/PDF."
+ },
+ {
+  "id": "rlm-mpgo",
+  "subject": "rlm",
+  "title": "Raciocínio Lógico-Matemático para MP-GO (Analista Jurídico)",
+  "teacher": "Estratégia Academy · Jhoni Zini · Brunno Lima",
+  "stage": "Pré-Edital",
+  "legacyTitles": [
+   "Raciocínio Lógico-Matemático para MP-GO"
+  ],
+  "chapters": [
+   "Lógica proposicional",
+   "Argumentação",
+   "Teoria dos conjuntos",
+   "Análise combinatória",
+   "Probabilidade"
+  ],
+  "indexNote": "Eixos de conteúdo cadastrados; confirmar o módulo e a aula correspondentes no índice/PDF."
+ },
+ {
+  "id": "rlm-suframa",
+  "subject": "rlm",
+  "title": "Raciocínio Lógico Matemático para Suframa (Bibliotecário)",
+  "teacher": "Estratégia Academy · Brunno Lima · Jhoni Zini",
+  "stage": "Pré-Edital",
+  "legacyTitles": [
+   "Raciocínio Lógico-Matemático para SUFRAMA (Bibliotecário)"
+  ],
+  "chapters": [
+   "Estruturas lógicas: proposições e tabelas-verdade",
+   "Equivalências e negações lógicas",
+   "Diagramas lógicos",
+   "Lógica de argumentação",
+   "Teoria dos conjuntos",
+   "Conjuntos numéricos",
+   "Operações básicas, expressões, potenciação e radiciação",
+   "Potências de dez e unidades de medida",
+   "Frações, razão e proporção",
+   "Regra de três simples e composta",
+   "Porcentagem",
+   "Equações e inequações",
+   "Geometria plana",
+   "Geometria espacial",
+   "Análise combinatória",
+   "Probabilidade"
+  ],
+  "indexNote": "Assuntos cadastrados para orientar a busca; aula e página exatas devem ser confirmadas no índice/PDF."
+ },
+ {
+  "id": "legislacao-daud",
+  "subject": "leg",
+  "title": "Legislação Aplicada à Administração Pública para IFG",
+  "teacher": "Antônio Daud",
+  "stage": "Pós-edital",
+  "legacyTitles": [],
+  "chapters": [
+   "Lei nº 8.112/1990",
+   "Decreto nº 1.171/1994",
+   "Lei nº 12.527/2011 — Lei de Acesso à Informação",
+   "Lei nº 13.709/2018 — LGPD",
+   "Lei nº 14.133/2021 — Licitações e contratos",
+   "Lei nº 8.429/1992 — Improbidade administrativa",
+   "Lei nº 9.784/1999 — Processo administrativo"
+  ],
+  "indexNote": "Eixos de legislação cadastrados; confirmar a aula e a parte correspondente no índice/PDF."
+ },
+ {
+  "id": "constitucional-ifg",
+  "subject": "leg",
+  "title": "Direito Constitucional para IFG",
+  "teacher": "Direito Constitucional",
+  "stage": "Pós-edital",
+  "legacyTitles": [],
+  "chapters": [
+   "Administração Pública: organização e princípios",
+   "Constituição Federal: Educação, Cultura e Desporto",
+   "Constituição Federal: Ciência e Tecnologia"
+  ],
+  "indexNote": "Eixos de conteúdo cadastrados; confirmar o módulo e a aula correspondentes no índice/PDF."
+ },
+ {
+  "id": "leis-ifg",
+  "subject": "leg",
+  "title": "Lei Federal nº 11.892/2008 + Lei Federal nº 9.394/1996 para IFG",
+  "teacher": "Leandro Thomazini · Carla Abreu",
+  "stage": "Pós-edital",
+  "legacyTitles": [
+   "Lei 11.892/2008 e Lei 9.394/1996 para IFG"
+  ],
+  "chapters": [
+   "Lei Federal nº 11.892/2008 — Institutos Federais",
+   "Lei Federal nº 9.394/1996 — Lei de Diretrizes e Bases da Educação Nacional"
+  ],
+  "indexNote": "As leis constam no título do curso; confirmar o módulo e a aula correspondentes no índice/PDF."
+ },
+ {
+  "id": "legislacao-tiago",
+  "subject": "leg",
+  "title": "Legislação e Ética na Administração Pública para IFG (Bibliotecário-Documentalista)",
+  "teacher": "Tiago Zanolla",
+  "stage": "Pré-Edital",
+  "legacyTitles": [],
+  "chapters": [
+   "Lei nº 8.112/1990",
+   "Decreto nº 1.171/1994",
+   "Ética no serviço público",
+   "Legislação administrativa"
+  ],
+  "indexNote": "Eixos de conteúdo cadastrados; confirmar a aula e a parte correspondente no índice/PDF."
+ },
+ {
+  "id": "portugues-ifg",
+  "subject": "port",
+  "title": "Língua Portuguesa para IFG",
+  "teacher": "Felipe Luccas · Adriana Figueiredo",
+  "stage": "Pós-edital",
+  "legacyTitles": [],
+  "chapters": [
+   "Ortografia e acentuação",
+   "Classes de palavras e colocação",
+   "Preposição e conjunção",
+   "Verbos",
+   "Formação de palavras",
+   "Sintaxe",
+   "Pontuação",
+   "Concordância",
+   "Regência e crase",
+   "Coesão, coerência e reescrita",
+   "Significação",
+   "Figuras de linguagem",
+   "Interpretação de textos",
+   "Variação linguística"
+  ],
+  "indexNote": "Assuntos cadastrados para orientar a busca; aula e página exatas devem ser confirmadas no índice/PDF."
+ },
+ {
+  "id": "nocoes-informatica-ifg",
+  "subject": "info",
+  "title": "Noções de Informática para IFG (Bibliotecário-Documentalista)",
+  "teacher": "Diego Carvalho",
+  "stage": "Pós-edital",
+  "legacyTitles": [],
+  "chapters": [
+   "Internet",
+   "Intranet e extranet",
+   "E-mail, Outlook e Thunderbird",
+   "Segurança da informação",
+   "Malware, ataques e golpes",
+   "Dispositivos de armazenamento",
+   "Excel",
+   "Word",
+   "PowerPoint",
+   "Windows 11",
+   "Linux",
+   "Hardware",
+   "Software livre e proprietário",
+   "Microsoft Access"
+  ],
+  "indexNote": "Assuntos cadastrados para orientar a busca; aula e página exatas devem ser confirmadas no índice/PDF."
+ },
+ {
+  "id": "biblioteconomia-ifg",
+  "subject": "esp",
+  "title": "Biblioteconomia para IFG (Bibliotecário-Documentalista)",
+  "teacher": "Wesley Leite",
+  "stage": "Pós-edital",
+  "legacyTitles": [],
+  "chapters": [
+   "Biblioteconomia e Ciência da Informação: conceitos iniciais",
+   "Organização e Administração de Bibliotecas",
+   "Biblioteca Universitária",
+   "Desenvolvimento de Coleções",
+   "Indexação",
+   "Catalogação: noções iniciais e representação descritiva",
+   "Catalogação: descrição bibliográfica (AACR2)",
+   "Pontos de acesso e dados de localização",
+   "MARC 21",
+   "CDD",
+   "Biblioteca Digital",
+   "Sistemas e Redes de Informação",
+   "Controle Bibliográfico",
+   "NBR 6023, NBR 6028, NBR 6029, NBR 10520 e NBR 14724",
+   "NBR ISO 2108 (ISBN)",
+   "Lei nº 4.084/1962"
+  ],
+  "indexNote": "Assuntos cadastrados para orientar a busca; aula e página exatas devem ser confirmadas no índice/PDF."
+ }
 ];
 const weekly = [
  ["Segunda",["Conhecimentos Específicos","Português","Conhecimentos Específicos","Legislação"]],
@@ -356,7 +646,7 @@ function renderSyllabus(){
    const key=topicKey(s.id,i),done=!!data.checks[key],mapped=recommendedCoursesForTopic(s.id,t),parts=(data.materialParts&&data.materialParts[key]||[]);
    const status=topicStatus(key);
    html+='<div class="syllabus-topic"><label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+esc(t)+'</span></label><div class="syllabus-topic-meta"><span class="topic-status status-'+status.toLowerCase().replace(" ","-")+'">'+status+'</span><button type="button" class="mini-action secondary" data-open-topic="'+key+'">Abrir acompanhamento</button></div>';
-   if(mapped.length)html+='<div class="course-map"><b>Curso sugerido:</b> '+mapped.map(c=>esc(c.title)+' — '+esc(c.teacher)).join(" · ")+'</div>';
+   if(mapped.length)html+='<div class="course-map"><b>Curso sugerido:</b> '+mapped.map(c=>esc(c.title)+" — "+esc(c.teacher)+" · "+esc(c.type)+" · "+esc(c.stage)).join(" · ")+'</div>';
    html+=topicTrackerHtml({key,title:t})+'</div>';
   });html+='</div>';
  });html+='</div>';
@@ -427,13 +717,21 @@ function bindTopicTrackers(){
  document.querySelectorAll("[data-topic-pdf-open]").forEach(b=>b.addEventListener("click",async()=>{try{const db=await openPdfDB(),blob=await new Promise(resolve=>{const req=db.transaction("pdfs").objectStore("pdfs").get(b.dataset.topicPdfOpen);req.onsuccess=()=>resolve(req.result?.blob);req.onerror=()=>resolve(null);});if(blob)window.open(URL.createObjectURL(blob),"_blank","noopener");else toast("PDF não encontrado neste navegador.");}catch(e){toast("Não foi possível abrir este PDF.");}}));
 }
 function renderCourses(){
- let html=headerSection("Cursos selecionados","Relação de materiais já identificados no Estratégia. Use os índices para localizar as aulas; confira o PDF da aula antes de registrar páginas ou links específicos.");
- html+='<div class="filters"><button class="filter-btn active" data-course-filter="all">Todos</button>'+subjects.map(s=>'<button class="filter-btn" data-course-filter="'+s.id+'">'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</button>').join("")+'</div><div class="stack" id="courseList">';
- courses.forEach((c,i)=>{html+='<article class="course-card" data-course="'+c.subject+'"><div class="subject-card-head"><div><h3>'+c.title+'</h3><div class="course-meta">'+c.teacher+' · '+c.subject.toUpperCase()+'</div></div><span class="pill">'+c.type+'</span></div><details><summary>Ver índice / capítulos ('+c.chapters.length+')</summary><ul>'+c.chapters.map(ch=>'<li>'+ch+'</li>').join("")+'</ul></details></article>';});
- html+='</div><p class="footnote">Observação: os números de aula e as páginas exatas dos PDFs devem ser preenchidos no Diário conforme o material que estiver aberto no Estratégia. Não incluí páginas não verificadas.</p>';
+ let html=studyTabsHtml()+headerSection("Cursos, aulas e PDFs","Catálogo dos 17 cursos selecionados. A lista de assuntos orienta a busca; número de aula, módulo e página só serão indicados depois da conferência do índice/PDF.");
+ html+='<div class="filters"><button class="filter-btn active" data-course-filter="all">Todos</button>'+subjects.map(s=>'<button class="filter-btn" data-course-filter="'+s.id+'">'+s.name+'</button>').join("")+'</div><div class="stack">';
+ courses.forEach((c,i)=>{
+  const titles=[c.title].concat(c.legacyTitles||[]);
+  const files=data.pdfs.filter(p=>titles.includes(p.courseTitle));
+  html+='<article class="course-card" data-course="'+c.subject+'"><div class="subject-card-head"><div><h3>'+esc(c.title)+'</h3><div class="course-meta">'+esc(c.teacher)+' · '+esc(c.stage)+'</div></div><span class="pill">'+(c.chapters.length?"Assuntos cadastrados":"Índice a conferir")+'</span></div><details><summary>Assuntos de referência ('+c.chapters.length+')</summary>'+(c.chapters.length?'<ul>'+c.chapters.map(ch=>'<li>'+esc(ch)+'</li>').join("")+'</ul>':'<div class="empty compact-empty">O índice deste curso ainda não foi cadastrado no painel.</div>')+'<p class="small-note">'+esc(c.indexNote)+'</p></details><div class="pdf-panel"><b>PDFs deste curso</b><input type="file" accept=".pdf,application/pdf" data-pdf-upload="'+i+'"><div class="pdf-list">'+(files.length?files.map(p=>'<div class="pdf-item"><span>'+esc(p.name)+'<br><small>'+esc(p.module||"Aula não informada")+'</small></span><span><button data-pdf-open="'+p.id+'">Abrir</button> <button data-pdf-remove="'+p.id+'">Excluir</button></span></div>').join(""):'<small>Nenhum PDF anexado.</small>')+'</div></div></article>';
+ });
+ html+='</div><p class="footnote">Os PDFs permanecem neste navegador. Os resumos de assuntos não substituem o índice oficial do curso; aulas e páginas exatas só serão preenchidas após conferência do material.</p>';
  document.getElementById("viewRoot").innerHTML=html;
- document.querySelectorAll("[data-course-filter]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-course-filter]").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll("[data-course]").forEach(card=>card.style.display=(b.dataset.courseFilter==="all"||card.dataset.course===b.dataset.courseFilter)?"block":"none");}));
+ document.querySelectorAll("[data-course-filter]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-course-filter]").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll("[data-course]").forEach(card=>card.style.display=(b.dataset.courseFilter==="all"||card.dataset.course===b.dataset.courseFilter)?"block":"none");});
+ document.querySelectorAll("[data-pdf-upload]").forEach(input=>input.onchange=async()=>{const file=input.files[0];if(!file)return;if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){toast("Escolha um PDF.");return;}const c=courses[Number(input.dataset.pdfUpload)],module=prompt("Módulo ou aula (opcional):",""),id="pdf-"+Date.now();try{const db=await openPdfDB();await new Promise((resolve,reject)=>{const tx=db.transaction("pdfs","readwrite");tx.objectStore("pdfs").put({id,blob:file});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});data.pdfs.push({id,name:file.name,courseTitle:c.title,subject:c.subject,module:module||"",size:file.size});saveData();renderCourses();toast("PDF anexado.");}catch(e){toast("Não foi possível guardar este PDF.");}});
+ document.querySelectorAll("[data-pdf-open]").forEach(b=>b.onclick=async()=>{const db=await openPdfDB(),blob=await new Promise(resolve=>{const r=db.transaction("pdfs").objectStore("pdfs").get(b.dataset.pdfOpen);r.onsuccess=()=>resolve(r.result?.blob);});if(blob)window.open(URL.createObjectURL(blob),"_blank","noopener");else toast("PDF não encontrado neste navegador.");});
+ document.querySelectorAll("[data-pdf-remove]").forEach(b=>b.onclick=async()=>{if(!confirm("Excluir este PDF do painel?"))return;const db=await openPdfDB();await new Promise(resolve=>{const tx=db.transaction("pdfs","readwrite");tx.objectStore("pdfs").delete(b.dataset.pdfRemove);tx.oncomplete=resolve;});data.pdfs=data.pdfs.filter(p=>p.id!==b.dataset.pdfRemove);saveData();renderCourses();});
 }
+
 function renderDiary(){
  const sessions=data.sessions.slice().reverse(),totalMin=data.sessions.reduce((n,s)=>n+(Number(s.minutes)||0),0);
  const pages=subjects.reduce((n,sub)=>n+sub.topics.reduce((a,t,i)=>a+topicActivityTotals(topicKey(sub.id,i)).pages,0),0);
@@ -492,9 +790,48 @@ function renderCourses(){
  document.querySelectorAll("[data-pdf-remove]").forEach(b=>b.onclick=async()=>{if(!confirm("Excluir este PDF do painel?"))return;const db=await openPdfDB();await new Promise(resolve=>{const tx=db.transaction("pdfs","readwrite");tx.objectStore("pdfs").delete(b.dataset.pdfRemove);tx.oncomplete=resolve;});data.pdfs=data.pdfs.filter(p=>p.id!==b.dataset.pdfRemove);saveData();renderCourses();});
 }
 function recommendedCoursesForTopic(sid,topic){
- const main=courses.find(c=>c.subject===sid&&c.type==="Principal"),extras=courses.filter(c=>c.subject===sid&&c.type==="Complementar"),t=topic.toLowerCase();
- const relevant=extras.filter(c=>{const h=(c.title+" "+c.chapters.join(" ")).toLowerCase();return (t.includes("index")&&h.includes("index"))||(t.includes("catalog")&&h.includes("catalog"))||(t.includes("tesauro")&&h.includes("tesauro"))||(t.includes("argument")&&h.includes("argument"))||(sid==="leg"&&((t.includes("11.892")&&h.includes("11.892"))||(t.includes("9.394")&&h.includes("9.394"))||(t.includes("11.091")&&h.includes("11.091"))||(t.includes("constituição")&&h.includes("constituição"))))||(sid==="port"&&t.includes("interpretação")&&h.includes("interpretação"))||(sid==="info"&&h.includes("passo estratégico"))||(sid==="rlm"&&c.title.toLowerCase().includes("mp-go"))||(sid==="leg"&&["8.112","1.171","12.527","13.709","14.133","9.784","8.429"].some(n=>t.includes(n)&&h.includes(n)));});
- return [main,...relevant].filter(Boolean);
+ const t=String(topic||"").toLocaleLowerCase("pt-BR"),has=(...words)=>words.some(w=>t.includes(w));
+ const byId=id=>courses.find(c=>c.id===id);
+ let mainId="",mainReason="Curso principal selecionado para esta disciplina; use o índice do curso para localizar a aula.";
+ const extras=[];
+ const add=(id,reason)=>{if(id&&id!==mainId&&!extras.some(x=>x.id===id))extras.push({id,reason});};
+ if(sid==="esp"){
+  mainId="biblioteconomia-ifg";
+  if(has("index","representação temática","linguagens documentárias","tesauro","política de indexação")) add("ufs-biblioteconomia","Complementa representação temática, indexação, política e linguagens de indexação.");
+  if(has("index","descritor","cabeçalho","vocabulário controlado","tesauro","resumo","ontologia","taxonomia","representação descritiva","representação temática","catalogação","aacr2")) add("lagoa-biblioteconomia","Complementa indexação, vocabulários, tesauros, resumos e representação descritiva/temática.");
+  if(has("organização","representação","index","serviços","gestão","planejamento","biblioteca","catalogação","sistemas")) add("ufg-biblioteconomia","Curso complementar de Biblioteconomia; o resumo cadastrado cobre organização, representação, indexação, serviços e gestão.");
+  if(has("biblioteconomia","ciência da informação","organização","tratamento","fontes","sistemas","biblioteca","serviços")) add("suframa-biblioteconomia","Curso complementar de Biblioteconomia; o resumo cadastrado cobre organização/tratamento, fontes e serviços.");
+ }else if(sid==="port"){
+  mainId="portugues-ifg";
+  if(has("interpretação","tipologia","gêneros","textos","orações","períodos","reescrita","funções da linguagem","compreensão")) add("portugues-ufs","Complementa interpretação, gêneros textuais, funções da linguagem, estrutura de orações/períodos e reescrita.");
+ }else if(sid==="rlm"){
+  mainId="rlm-suframa";
+  if(has("proposições","conectivos","tabelas-verdade","tautologia","contradição","contingência","equivalências","negações","conjuntos","argumentação","silogismos","análise combinatória","probabilidade")) add("rlm-mpgo","Curso complementar com eixos de lógica proposicional, argumentação, conjuntos, análise combinatória e probabilidade.");
+  if(has("argumentação","silogismo","falácia","aristotélica","metalinguagem")) add("secba-filosofia","Apoio específico para argumentação, inferência, silogismos e falácias no curso de Filosofia.");
+ }else if(sid==="leg"){
+  if(has("constituição federal")) {
+   mainId="constitucional-ifg";
+   mainReason="Curso principal para os tópicos constitucionais de Administração Pública, Educação, Cultura, Desporto, Ciência e Tecnologia.";
+  }else if(has("11.091")) {
+   mainId="leis-if-sudeste";
+   mainReason="Curso que inclui expressamente a Lei nº 11.091/2005 (carreira dos TAE).";
+  }else if(has("11.892","9.394")) {
+   mainId="leis-ifg";
+   mainReason="Curso específico para as Leis nº 11.892/2008 (Institutos Federais) e nº 9.394/1996 (LDB).";
+   add("leis-if-sudeste","O curso do IF Sudeste-MG também inclui estas duas leis, além das Leis nº 11.091/2005 e nº 12.711/2012.");
+  }else {
+   mainId="legislacao-daud";
+   mainReason="Curso principal para legislação administrativa; a correspondência depende da lei indicada no tópico.";
+  }
+  if(has("8.112","1.171")) add("legislacao-tiago","Complementa Lei nº 8.112/1990, Decreto nº 1.171/1994 e ética no serviço público.");
+ }else if(sid==="info"){
+  mainId="nocoes-informatica-ifg";
+  add("informatica-ifg","Segundo curso de Informática para IFG informado no catálogo; o índice ainda precisa ser conferido antes de indicar aula.");
+ }
+ const main=byId(mainId),result=[];
+ if(main) result.push({...main,type:"Principal",reason:mainReason});
+ extras.forEach(x=>{const c=byId(x.id);if(c)result.push({...c,type:"Complementar",reason:x.reason});});
+ return result;
 }
 
 
@@ -504,14 +841,14 @@ function renderPerformance(){const stats=subjects.map(s=>{const rows=data.sessio
 
 
 function renderMaterials(){
- let h=headerSection("Indicação de materiais","Mapa do edital: veja qual curso usar em cada conteúdo, quais complementos foram selecionados e onde ainda é preciso conferir cobertura. A indicação não inventa números de aulas ou páginas.");
-
- h+='<div class="filters"><button class="filter-btn '+(selectedSubject==="all"?"active":"")+'" data-material-filter="all">Todas</button>'+subjects.map(s=>'<button class="filter-btn '+(selectedSubject===s.id?"active":"")+'" data-material-filter="'+s.id+'">'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</button>').join("")+'</div>';
+ let h=headerSection("Indicação de materiais","Mapa tópico por tópico: mostra o curso principal e os complementares pertinentes. A aula, o módulo ou a página exata só aparece quando o índice/PDF do curso tiver sido conferido.");
+ h+='<div class="filters"><button class="filter-btn '+(selectedSubject==="all"?"active":"")+'" data-material-filter="all">Todas</button>'+subjects.map(s=>'<button class="filter-btn" data-material-filter="'+s.id+'">'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</button>').join("")+'</div>';
  subjects.filter(s=>selectedSubject==="all"||selectedSubject===s.id).forEach(s=>{
   h+='<section class="subject-card"><div class="subject-card-head"><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.weight)+'</p></div><span class="pill">'+s.topics.length+' conteúdos</span></div>';
   s.topics.forEach((topic,i)=>{
    const mapped=recommendedCoursesForTopic(s.id,topic),main=mapped.find(c=>c.type==="Principal"),extras=mapped.filter(c=>c.type!=="Principal"),parts=(data.materialParts&&data.materialParts[topicKey(s.id,i)]||[]);
-   h+='<article class="syllabus-topic"><b>'+esc(topic)+'</b><div class="course-map">'+(main?'<div><span class="pill">PRINCIPAL</span> <strong>'+esc(main.title)+'</strong><small>'+esc(main.teacher)+' · usar como base e localizar o capítulo correspondente no índice.</small></div>':'<div class="empty compact-empty">Nenhum curso principal cadastrado para esta disciplina.</div>')+(extras.length?extras.map(c=>'<div><span class="pill">COMPLEMENTAR</span> <strong>'+esc(c.title)+'</strong><small>'+esc(c.teacher)+' · '+esc(c.chapters.join("; "))+'</small></div>').join(""):'<div class="small-note">Sem complemento específico mapeado até agora.</div>')+'</div><div class="syllabus-topic-meta"><span class="topic-status">'+(parts.length?parts.length+" material(is) registrado(s)":"Índice a conferir")+'</span><button type="button" class="mini-action secondary" data-material-topic="'+topicKey(s.id,i)+'">Abrir no edital</button></div></article>';
+   const card=c=>'<div><span class="pill">'+c.type+'</span> <strong>'+esc(c.title)+'</strong><small>'+esc(c.teacher)+' · '+esc(c.stage)+'</small><small>'+esc(c.reason)+'</small><small>'+esc(c.indexNote)+'</small></div>';
+   h+='<article class="syllabus-topic"><b>'+esc(topic)+'</b><div class="course-map">'+(main?card(main):'<div class="empty compact-empty">Nenhum curso principal cadastrado para esta disciplina.</div>')+(extras.length?extras.map(card).join(""):'<div class="small-note">Sem curso complementar específico mapeado para este tópico.</div>')+'</div><div class="syllabus-topic-meta"><span class="topic-status">'+(parts.length?parts.length+" material(is) registrado(s)":"Aula exata a conferir no índice")+'</span><button type="button" class="mini-action secondary" data-material-topic="'+topicKey(s.id,i)+'">Abrir no edital</button></div></article>';
   });
   h+='</section>';
  });
