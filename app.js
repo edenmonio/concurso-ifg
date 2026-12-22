@@ -574,7 +574,7 @@ let timerPipWindow=null;
 let timerPipCompact=false;
 let studyTimer={mode:"study",minutes:90,remaining:5400,running:false,interval:null,intervalOwner:null,endsAt:null,topicKey:"",subject:"esp",course:"",lesson:""};
 function formatStudyDuration(minutes){minutes=Math.max(0,Math.floor(Number(minutes)||0));const hours=Math.floor(minutes/60),mins=minutes%60;if(hours&&mins)return hours+"h "+mins+" min";if(hours)return hours+"h";return minutes+" min";}
-function timerFormat(n){n=Math.max(0,Math.ceil(n));return n>=60?Math.ceil(n/60)+" min":n+" s";}
+function timerFormat(n){n=Math.max(0,Math.ceil(n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
 function timerModeLabel(){return studyTimer.mode==="study"?"Estudo":studyTimer.mode==="short"?"Pausa curta":"Pausa longa";}
 function timerColorTheme(){
  const elapsed=Math.max(0,Math.min(1,1-studyTimer.remaining/(studyTimer.minutes*60)));
