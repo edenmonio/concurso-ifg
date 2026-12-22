@@ -138,7 +138,7 @@ function buildDynamicPlan(){
   if(dow!==0&&dow!==6&&!holidays.has(iso))days.push(iso);
  }
  const slots=days.length*4, queue=topicQueue();
- const studySlots=Math.min(queue.length,Math.max(0,Math.floor(slots*.78)));
+ const studySlots=Math.min(queue.length,slots);
  const plan=[];
  let q=0;
  days.forEach((date,di)=>{
