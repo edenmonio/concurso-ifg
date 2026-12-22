@@ -117,29 +117,78 @@ function correctQuestions(){return data.sessions.reduce((n,s)=>n+(Number(s.corre
 function pct(a,b){return b?Math.round(a/b*100):0;}
 function subjectDone(id){const sub=subjects.find(s=>s.id===id);return sub.topics.filter((t,i)=>data.checks[id+"-"+i]).length;}
 function subjectPct(id){const s=subjects.find(x=>x.id===id);return pct(subjectDone(id),s.topics.length);}
+function localISODate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day;}
+function parseISODate(v){const p=v.split("-").map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function topicKey(id,i){return id+"-"+i;}
+function topicLabel(id,i){const sub=subjects.find(x=>x.id===id);return sub?sub.topics[i]:"";}
+function completedFromDiary(){data.sessions.forEach(x=>{if(x.topicKey)data.checks[x.topicKey]=true;});}
+function topicQueue(){
+ const queue=[];
+ for(let i=0;i<Math.max(...subjects.map(x=>x.topics.length));i++){
+  subjects.forEach(sub=>{if(i<sub.topics.length&&!data.checks[topicKey(sub.id,i)])queue.push({subject:sub.id,index:i,title:sub.topics[i]});});
+ }
+ return queue;
+}
+function buildDynamicPlan(){
+ const start=parseISODate("2026-12-23"), end=parseISODate("2027-02-12"), today=parseISODate(localISODate(new Date()));
+ const first=today>start?today:start;
+ const days=[], holidays=new Set(["2026-12-25","2027-01-01"]);
+ for(let d=new Date(first);d<=end;d.setDate(d.getDate()+1)){
+  const dow=d.getDay(), iso=localISODate(d);
+  if(dow!==0&&dow!==6&&!holidays.has(iso))days.push(iso);
+ }
+ const slots=days.length*4, queue=topicQueue();
+ const studySlots=Math.min(queue.length,Math.max(0,Math.floor(slots*.78)));
+ const plan=[];
+ let q=0;
+ days.forEach((date,di)=>{
+  for(let b=0;b<4;b++){
+   let task;
+   if(q<studySlots&&q<queue.length){const t=queue[q++];task={kind:"topic",subject:t.subject,index:t.index,title:t.title,key:topicKey(t.subject,t.index)};}
+   else{
+    const phase=di>=Math.max(0,days.length-5);
+    task={kind:"review",subject:"rev",title:phase?(b===3?"Revisão final / simulado":"Revisão dirigida e questões"):"Revisão ativa, questões e correção de erros"};
+   }
+   plan.push({date,block:b+1,task});
+  }
+ });
+ return {days,slots,queue,plan,studySlots};
+}
 function headerSection(title,desc){return '<div class="section-head"><div><h2>'+title+'</h2><p>'+desc+'</p></div></div>';}
 function renderOverview(){
- const hours=totalHours(), q=totalQuestions(), accuracy=pct(correctQuestions(),q);
+ const hours=totalHours(),q=totalQuestions(),accuracy=pct(correctQuestions(),q),plan=buildDynamicPlan();
+ const done=checkedCount(),remaining=plan.queue.length;
  let html='<div class="grid metrics">'+
- '<div class="card"><div class="metric-label">EDITAL CONCLUÍDO</div><div class="metric-value">'+pct(checkedCount(),allTopics())+'%</div><div class="metric-note">'+checkedCount()+' de '+allTopics()+' tópicos marcados</div></div>'+
- '<div class="card"><div class="metric-label">HORAS REGISTRADAS</div><div class="metric-value">'+hours.toFixed(1).replace(".",",")+'h</div><div class="metric-note">Meta diária: 6 horas líquidas</div></div>'+
+ '<div class="card"><div class="metric-label">EDITAL CONCLUÍDO</div><div class="metric-value">'+pct(done,allTopics())+'%</div><div class="metric-note">'+done+' de '+allTopics()+' tópicos marcados</div></div>'+
+ '<div class="card"><div class="metric-label">HORAS REGISTRADAS</div><div class="metric-value">'+hours.toFixed(1).replace(".",",")+'h</div><div class="metric-note">Meta: 6h líquidas por dia</div></div>'+
  '<div class="card"><div class="metric-label">QUESTÕES RESOLVIDAS</div><div class="metric-value">'+q+'</div><div class="metric-note">'+correctQuestions()+' acertos registrados</div></div>'+
- '<div class="card"><div class="metric-label">TAXA DE ACERTO</div><div class="metric-value">'+(q?accuracy+"%":"—")+'</div><div class="metric-note">'+(q?"Com base nas sessões registradas":"Registre questões no diário")+'</div></div></div>';
+ '<div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+remaining+'</div><div class="metric-note">Recalculados pelo checklist</div></div></div>';
  html+='<div class="grid two-col"><div class="card"><h2 class="card-title">Progresso por disciplina</h2><div class="subject-list">';
  subjects.forEach(s=>{const n=subjectPct(s.id);html+='<div><div class="subject-line"><span>'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</span><div class="bar"><span style="width:'+n+'%"></span></div><strong>'+n+'%</strong></div></div>';});
- html+='</div></div><div class="card"><h2 class="card-title">Seu plano de preparação</h2><div class="callout"><strong>6 horas líquidas · segunda a sexta</strong><p>Quatro blocos de 90 minutos. Pausas de 15 minutos após o 1º bloco, 30 minutos para almoço após o 2º e 15 minutos após o 3º.</p></div><div style="height:12px"></div><div class="progress-row"><span>Início planejado</span><strong>23/12/2026</strong></div><div class="progress-row"><span>Prova objetiva</span><strong>14/02/2027</strong></div><div class="progress-row"><span>Distribuição semanal</span><strong>30h</strong></div><p class="small-note">O cronograma semanal é a distribuição-base; os dias concretos podem ser ajustados por feriados, revisões e andamento do conteúdo.</p></div></div>';
- html+=headerSection("Distribuição semanal","Carga prevista por disciplina, conforme a grade atual.");
- html+='<div class="table-wrap"><table class="data-table"><thead><tr><th>Disciplina</th><th>Horas por semana</th><th>Peso na prova</th></tr></thead><tbody>'+
- '<tr><td>Conhecimentos Específicos</td><td>15h</td><td>60 pontos</td></tr><tr><td>Português</td><td>6h</td><td>20 pontos</td></tr><tr><td>Legislação</td><td>3h</td><td>10 pontos</td></tr><tr><td>RLM</td><td>3h</td><td>5 pontos</td></tr><tr><td>Informática</td><td>1h30</td><td>5 pontos</td></tr><tr><td>Revisão semanal</td><td>1h30</td><td>—</td></tr></tbody></table></div>';
+ html+='</div></div><div class="card"><h2 class="card-title">Seu plano de preparação</h2><div class="callout"><strong>6 horas líquidas · segunda a sexta</strong><p>Quatro blocos de 90 minutos, com pausas de 15 min, 30 min para almoço e 15 min.</p></div><div class="progress-row"><span>Prova objetiva</span><strong>14/02/2027</strong></div><div class="progress-row"><span>Próximo dia planejado</span><strong>'+(plan.days[0]?plan.days[0].split("-").reverse().join("/"):"Sem dias disponíveis")+'</strong></div><div class="progress-row"><span>Blocos disponíveis até a prova</span><strong>'+plan.slots+'</strong></div><p class="small-note">O planejamento é recalculado com base nos tópicos ainda pendentes. Fins de semana e feriados nacionais de 25/12 e 01/01 ficam fora da rotina.</p></div></div>';
+ html+=headerSection("Distribuição da prova","Peso de cada disciplina na pontuação total.");
+ html+='<div class="table-wrap"><table class="data-table"><thead><tr><th>Disciplina</th><th>Questões</th><th>Pontos</th><th>Progresso</th></tr></thead><tbody>'+
+ '<tr><td>Conhecimentos Específicos</td><td>20</td><td>60</td><td>'+subjectPct("esp")+'%</td></tr><tr><td>Português</td><td>10</td><td>20</td><td>'+subjectPct("port")+'%</td></tr><tr><td>Legislação</td><td>10</td><td>10</td><td>'+subjectPct("leg")+'%</td></tr><tr><td>RLM</td><td>5</td><td>5</td><td>'+subjectPct("rlm")+'%</td></tr><tr><td>Informática</td><td>5</td><td>5</td><td>'+subjectPct("info")+'%</td></tr></tbody></table></div>';
  document.getElementById("viewRoot").innerHTML=html;
 }
 function renderSchedule(){
- let html=headerSection("Rotina de segunda a sexta","Quatro blocos de 90 minutos por dia. A ordem das disciplinas já está distribuída.");
- html+='<div class="routine">';
- weekly.forEach(day=>{html+='<div class="day-card"><h3>'+day[0]+'</h3>';day[1].forEach((sub,i)=>{html+='<div class="block"><b>Bloco '+(i+1)+'</b>'+sub+'<br><small>90 minutos</small></div>';});html+='</div>';});
- html+='</div><p class="breaks">Pausas: 15 min após o bloco 1 · 30 min de almoço após o bloco 2 · 15 min após o bloco 3. Total: 6 horas líquidas por dia e 30 horas por semana.</p>';
- html+=headerSection("Como executar cada bloco","Use o curso principal indicado na página Cursos e aulas; registre aula, páginas e questões no Diário.");
- html+='<div class="grid two-col"><div class="card"><h3 class="card-title">Dentro dos 90 minutos</h3><p style="font-size:12px;color:#5d707a">Assista à aula ou estude o PDF com atenção; faça anotações objetivas; finalize com questões ou recuperação ativa do conteúdo. Não transforme o bloco em tempo passivo de vídeo.</p></div><div class="card"><h3 class="card-title">Revisão de sexta-feira</h3><p style="font-size:12px;color:#5d707a">Use o último bloco para revisar o que foi estudado na semana, retomar erros, atualizar fichas e registrar os assuntos que precisam voltar no ciclo seguinte.</p></div></div>';
+ const dynamic=buildDynamicPlan(),today=localISODate(new Date());
+ let html=headerSection("Cronograma dinâmico","A agenda abaixo é recalculada a partir dos tópicos que ainda não foram concluídos. Ao concluir um assunto, os próximos ocupam os espaços liberados.");
+ html+='<div class="grid metrics schedule-metrics"><div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+dynamic.queue.length+'</div></div><div class="card"><div class="metric-label">BLOCOS ATÉ A PROVA</div><div class="metric-value">'+dynamic.slots+'</div></div><div class="card"><div class="metric-label">DIAS DE ESTUDO</div><div class="metric-value">'+dynamic.days.length+'</div></div><div class="card"><div class="metric-label">CARGA DIÁRIA</div><div class="metric-value">6h</div></div></div>';
+ if(!dynamic.days.length)html+='<div class="empty">Não há dias de estudo disponíveis antes da prova. Consulte o histórico e a revisão final.</div>';
+ const grouped={};dynamic.plan.forEach(x=>(grouped[x.date]??=[]).push(x));
+ html+='<div class="dynamic-days">';
+ Object.keys(grouped).forEach(date=>{
+  const dateObj=parseISODate(date),isToday=date===today;
+  html+='<section class="day-plan '+(isToday?"is-today":"")+'"><div class="day-plan-head"><div><h3>'+dateObj.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})+'</h3><span>'+(isToday?"HOJE":"4 BLOCOS · 6H LÍQUIDAS")+'</span></div><span class="pill">'+grouped[date].filter(x=>x.task.kind==="topic").length+' conteúdos</span></div>';
+  grouped[date].forEach(x=>{
+   const t=x.task,sub=subjects.find(z=>z.id===t.subject),done=t.kind==="topic"&&!!data.checks[t.key];
+   html+='<div class="planned-block '+(done?"planned-done":"")+'"><div class="planned-number">B'+x.block+'</div><div class="planned-content"><strong>'+esc(t.title)+'</strong><small>'+(sub?sub.name:"Revisão e questões")+' · 90 minutos</small></div>'+(done?'<span class="status-done">Concluído</span>':'<span class="status-pending">Pendente</span>')+'</div>';
+  });
+  html+='</section>';
+ });
+ html+='</div><p class="breaks">Pausas: 15 min após o bloco 1 · 30 min após o bloco 2 · 15 min após o bloco 3. Sábado e domingo permanecem livres.</p>';
+ html+='<div class="card"><h3 class="card-title">Como o ajuste funciona</h3><p class="small-note">O cronograma distribui os assuntos ainda não marcados em blocos de 90 minutos. Quando você conclui um tópico pelo checklist ou pelo Diário, ele sai da fila e os demais são redistribuídos. Os blocos restantes ficam reservados para revisão, questões e simulados. Os registros anteriores não são apagados.</p></div>';
  document.getElementById("viewRoot").innerHTML=html;
 }
 function renderSyllabus(){
@@ -163,15 +212,15 @@ function renderCourses(){
  document.querySelectorAll("[data-course-filter]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-course-filter]").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll("[data-course]").forEach(card=>card.style.display=(b.dataset.courseFilter==="all"||card.dataset.course===b.dataset.courseFilter)?"block":"none");}));
 }
 function renderDiary(){
- const today=new Date().toISOString().slice(0,10);
- let html=headerSection("Registrar uma sessão","Anote o que foi estudado, o material utilizado, a duração e o desempenho nas questões.");
- html+='<div class="card"><form id="sessionForm" class="form-grid"><div class="field"><label for="date">Data</label><input id="date" name="date" type="date" value="'+today+'" required></div><div class="field"><label for="subject">Disciplina</label><select id="subject" name="subject" required><option value="">Selecione</option>'+subjects.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join("")+'<option value="rev">Revisão semanal</option></select></div><div class="field"><label for="course">Curso / professor</label><input id="course" name="course" placeholder="Ex.: Biblioteconomia para IFG — Wesley Leite"></div><div class="field"><label for="lesson">Aula / capítulo / páginas</label><input id="lesson" name="lesson" placeholder="Ex.: Aula 05 · PDF, páginas 12–28"></div><div class="field"><label for="minutes">Tempo estudado (minutos)</label><input id="minutes" name="minutes" type="number" min="1" max="600" value="90" required></div><div class="field"><label for="total">Questões feitas</label><input id="total" name="total" type="number" min="0" value="0"></div><div class="field"><label for="correct">Acertos</label><input id="correct" name="correct" type="number" min="0" value="0"></div><div class="field"><label for="source">Link do material (opcional)</label><input id="source" name="source" type="url" placeholder="https://..."></div><div class="field full"><label for="notes">Anotações / erros / pontos para revisar</label><textarea id="notes" name="notes" placeholder="Registre dúvidas, páginas importantes, questões erradas e o que precisa ser retomado."></textarea></div><div class="field full"><button class="primary" type="submit">Salvar sessão de estudo</button></div></form></div>';
+ const today=localISODate(new Date());
+ let html=headerSection("Registrar uma sessão","Associe o registro a um tópico do edital para atualizar automaticamente o checklist e o cronograma.");
+ html+='<div class="card"><form id="sessionForm" class="form-grid"><div class="field"><label for="date">Data</label><input id="date" name="date" type="date" value="'+today+'" required></div><div class="field"><label for="subject">Disciplina</label><select id="subject" name="subject" required><option value="">Selecione</option>'+subjects.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join("")+'<option value="rev">Revisão semanal</option></select></div><div class="field"><label for="topicKey">Tópico do edital (opcional)</label><select id="topicKey" name="topicKey"><option value="">Não vincular a um tópico</option>'+subjects.map(s=>'<optgroup label="'+s.name+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label for="course">Curso / professor</label><input id="course" name="course" placeholder="Ex.: Biblioteconomia para IFG — Wesley Leite"></div><div class="field"><label for="lesson">Aula / capítulo / páginas</label><input id="lesson" name="lesson" placeholder="Ex.: Aula 05 · PDF, páginas 12–28"></div><div class="field"><label for="minutes">Tempo estudado (minutos)</label><input id="minutes" name="minutes" type="number" min="1" max="600" value="90" required></div><div class="field"><label for="total">Questões feitas</label><input id="total" name="total" type="number" min="0" value="0"></div><div class="field"><label for="correct">Acertos</label><input id="correct" name="correct" type="number" min="0" value="0"></div><div class="field"><label for="source">Link do material (opcional)</label><input id="source" name="source" type="url" placeholder="https://..."></div><div class="field full"><label for="notes">Anotações / erros / pontos para revisar</label><textarea id="notes" name="notes" placeholder="Registre dúvidas, páginas importantes, questões erradas e o que precisa ser retomado."></textarea></div><div class="field full"><button class="primary" type="submit">Salvar sessão de estudo</button></div></form></div>';
  html+=headerSection("Histórico de sessões","Seus registros mais recentes aparecem primeiro.");
  if(!data.sessions.length){html+='<div class="empty">Ainda não há sessões registradas. Ao salvar a primeira, seu histórico e os indicadores da página inicial serão atualizados.</div>';}
- else{html+='<div class="records">'+data.sessions.slice().reverse().map((s,idx)=>{const realIndex=data.sessions.length-1-idx;const sub=subjects.find(x=>x.id===s.subject);return '<article class="record"><div><strong>'+esc(s.date)+' · '+esc(sub?sub.name:"Revisão")+'</strong><p>'+esc(s.course||"Curso não informado")+(s.lesson?" · "+esc(s.lesson):"")+' · '+s.minutes+' min · '+(s.total||0)+' questões · '+(s.correct||0)+' acertos</p>'+(s.notes?'<p>'+esc(s.notes)+'</p>':"")+(s.source?'<p><a href="'+esc(s.source)+'" target="_blank" rel="noopener">Abrir material</a></p>':"")+'</div><div class="record-actions"><button data-delete="'+realIndex+'">Excluir</button></div></article>';}).join("")+'</div>';}
+ else{html+='<div class="records">'+data.sessions.slice().reverse().map((s,idx)=>{const realIndex=data.sessions.length-1-idx,sub=subjects.find(x=>x.id===s.subject),linked=s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):"";return '<article class="record"><div><strong>'+esc(s.date)+' · '+esc(sub?sub.name:"Revisão")+'</strong><p>'+esc(s.course||"Curso não informado")+(s.lesson?" · "+esc(s.lesson):"")+' · '+s.minutes+' min · '+(s.total||0)+' questões · '+(s.correct||0)+' acertos</p>'+(linked?'<p><b>Tópico:</b> '+esc(linked)+'</p>':"")+(s.notes?'<p>'+esc(s.notes)+'</p>':"")+(s.source?'<p><a href="'+esc(s.source)+'" target="_blank" rel="noopener">Abrir material</a></p>':"")+'</div><div class="record-actions"><button data-delete="'+realIndex+'">Excluir</button></div></article>';}).join("")+'</div>';}
  document.getElementById("viewRoot").innerHTML=html;
- document.getElementById("sessionForm").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);const s=Object.fromEntries(f.entries());s.minutes=Number(s.minutes);s.total=Number(s.total||0);s.correct=Number(s.correct||0);if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}data.sessions.push(s);saveData();renderDiary();toast("Sessão salva.");});
- document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>{if(confirm("Excluir este registro?")){data.sessions.splice(Number(b.dataset.delete),1);saveData();renderDiary();}}));
+ document.getElementById("sessionForm").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);const s=Object.fromEntries(f.entries());s.minutes=Number(s.minutes);s.total=Number(s.total||0);s.correct=Number(s.correct||0);if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}if(s.topicKey){data.checks[s.topicKey]=true;}data.sessions.push(s);saveData();renderDiary();toast(s.topicKey?"Sessão salva e tópico concluído.":"Sessão salva.");});
+ document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>{if(confirm("Excluir este registro? Isso não desmarca automaticamente o tópico, para preservar seu checklist.")){data.sessions.splice(Number(b.dataset.delete),1);saveData();renderDiary();}}));
 }
 function render(){
  const root=document.getElementById("viewRoot");
