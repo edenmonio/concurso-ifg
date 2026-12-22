@@ -571,6 +571,7 @@ function topicTrackerHtml(t){
 }
 
 let timerPipWindow=null;
+let timerPipCompact=false;
 let studyTimer={mode:"study",minutes:90,remaining:5400,running:false,interval:null,intervalOwner:null,endsAt:null,topicKey:"",subject:"esp",course:"",lesson:""};
 function timerFormat(n){n=Math.max(0,Math.floor(n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
 function timerModeLabel(){return studyTimer.mode==="study"?"Estudo":studyTimer.mode==="short"?"Pausa curta":"Pausa longa";}
@@ -673,20 +674,37 @@ function timerComplete(){
  timerDisplay();
 }
 function timerPipMarkup(){
- return '<main id="timerPip" class="timer-pip"><div class="pip-kicker">IFG · ESTAÇÃO DE FOCO</div><div class="pip-mode-row"><button type="button" data-pip-mode="study">Estudo</button><button type="button" data-pip-mode="short">Pausa curta</button><button type="button" data-pip-mode="long">Pausa longa</button></div><div class="pip-clock" id="pipClock">90:00</div><div class="pip-progress"><span id="pipProgress"></span></div><div class="pip-status" id="pipStatus">Pronto para começar</div><div class="pip-actions"><button type="button" class="pip-primary" id="pipToggle">Iniciar</button><button type="button" class="pip-secondary" id="pipReset">Reiniciar</button></div><div class="pip-footer">O tempo continua enquanto você navega em outros sites.</div></main>';
+ return '<main id="timerPip" class="timer-pip"><section class="pip-picker" id="pipPicker"><div class="pip-kicker">IFG · ESTAÇÃO DE FOCO</div><div class="pip-pick-title">Escolha seu ciclo</div><div class="pip-mode-row"><button type="button" data-pip-mode="study">Estudo</button><button type="button" data-pip-mode="short">Pausa curta</button><button type="button" data-pip-mode="long">Pausa longa</button></div></section><section class="pip-compact" id="pipCompact" hidden><div class="pip-compact-head"><span class="pip-kicker" id="pipModeLabel">ESTUDO</span><span class="pip-compact-status" id="pipCompactStatus">EM ANDAMENTO</span></div><div class="pip-clock" id="pipClock">90:00</div><div class="pip-progress"><span id="pipProgress"></span></div><div class="pip-actions"><button type="button" class="pip-primary" id="pipToggle">Pausar</button><button type="button" class="pip-secondary" id="pipReset">Reiniciar</button></div></section></main>';
 }
 function renderTimerPip(){
  if(!timerPipWindow||timerPipWindow.closed)return;
  const doc=timerPipWindow.document,root=doc.getElementById("timerPip");
  if(!root)return;
- const theme=timerColorTheme(),clock=doc.getElementById("pipClock"),progress=doc.getElementById("pipProgress"),status=doc.getElementById("pipStatus"),toggle=doc.getElementById("pipToggle");
+ const theme=timerColorTheme(),clock=doc.getElementById("pipClock"),progress=doc.getElementById("pipProgress"),toggle=doc.getElementById("pipToggle"),picker=doc.getElementById("pipPicker"),compact=doc.getElementById("pipCompact");
+ const modeLabel=doc.getElementById("pipModeLabel"),compactStatus=doc.getElementById("pipCompactStatus");
+ root.classList.toggle("pip-is-compact",timerPipCompact);
+ if(picker)picker.hidden=timerPipCompact;
+ if(compact)compact.hidden=!timerPipCompact;
  root.style.background=theme.background;root.style.color=theme.ink;
  root.style.setProperty("--pip-ink",theme.ink);root.style.setProperty("--pip-muted",theme.muted);root.style.setProperty("--pip-text",theme.ink);root.style.setProperty("--pip-accent",theme.accent);
  if(clock)clock.textContent=timerFormat(studyTimer.remaining);
  if(progress)progress.style.width=(theme.elapsed*100)+"%";
- if(status)status.textContent=timerPipStatus();
- if(toggle)toggle.textContent=studyTimer.running?"Pausar":"Iniciar";
- doc.querySelectorAll("[data-pip-mode]").forEach(b=>b.classList.toggle("active",b.dataset.pipMode===studyTimer.mode));
+ if(modeLabel)modeLabel.textContent=studyTimer.mode==="study"?"ESTUDO":studyTimer.mode==="short"?"PAUSA CURTA":"PAUSA LONGA";
+ if(compactStatus)compactStatus.textContent=studyTimer.remaining===0?"CONCLUÍDO":studyTimer.running?"EM ANDAMENTO":"PAUSADO";
+ if(toggle){toggle.textContent=studyTimer.remaining===0?"Concluído":studyTimer.running?"Pausar":"Continuar";toggle.disabled=studyTimer.remaining===0;}
+}
+function timerPipChooseMode(mode){
+ timerPipCompact=true;
+ timerSetMode(mode);
+ timerStart();
+ if(timerPipWindow&&!timerPipWindow.closed){try{timerPipWindow.resizeTo(260,155);}catch(error){}}
+ renderTimerPip();
+}
+function timerPipReturnToPicker(){
+ timerPipCompact=false;
+ timerReset();
+ if(timerPipWindow&&!timerPipWindow.closed){try{timerPipWindow.resizeTo(380,185);}catch(error){}}
+ renderTimerPip();
 }
 async function openTimerPip(){
  if(!("documentPictureInPicture" in window)){
@@ -695,26 +713,26 @@ async function openTimerPip(){
  }
  if(timerPipWindow&&!timerPipWindow.closed){timerPipWindow.focus();return;}
  try{
-  const pip=await documentPictureInPicture.requestWindow({width:440,height:330,preferInitialWindowPlacement:true});
-  timerPipWindow=pip;
+  const pip=await documentPictureInPicture.requestWindow({width:380,height:185,preferInitialWindowPlacement:true});
+  timerPipWindow=pip;timerPipCompact=false;
   pip.document.title="Timer de estudos · IFG";
   pip.document.documentElement.lang="pt-BR";
   pip.document.head.innerHTML='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Timer de estudos</title><style>'+
-   '*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}html,body{margin:0;min-width:420px;width:100%;height:100%;overflow:hidden;font-family:Arial,Helvetica,sans-serif}body{padding:8px;background:#edf2f7;overflow:hidden}.timer-pip{min-height:0;height:100%;padding:15px;border-radius:17px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow:hidden;transition:background .8s ease,color .8s ease}.pip-kicker{font-size:10px;font-weight:700;letter-spacing:.10em;color:var(--pip-text)}.pip-mode-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}.pip-mode-row button{min-width:0;white-space:nowrap;border:1px solid #b9c7d5;background:#fff;color:#203a55;border-radius:9px;padding:8px 3px;font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.1;text-align:center;font-weight:700;cursor:pointer}.pip-mode-row button.active{border:2px solid #203a55;background:#f5f8fc;color:#203a55;padding:8px 3px;box-shadow:inset 0 -3px var(--pip-accent)}.pip-clock{font-family:Arial,Helvetica,sans-serif;font-size:60px;line-height:1;font-weight:700;letter-spacing:-.045em;text-align:center;font-variant-numeric:tabular-nums;margin:2px 0;color:var(--pip-text)}.pip-progress{height:9px;border-radius:20px;background:rgba(255,255,255,.6);border:1px solid rgba(25,50,75,.12);overflow:hidden}.pip-progress span{display:block;width:0;height:100%;border-radius:20px;background:var(--pip-accent);transition:width .25s linear,background .8s ease}.pip-status{text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;color:var(--pip-text);min-height:18px}.pip-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:auto}.pip-actions button{border-radius:9px;padding:11px;border:1px solid #203a55;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;cursor:pointer}.pip-primary{background:#203a55;color:#fff}.pip-secondary{background:#fff;color:#203a55}.pip-footer{font-family:Arial,Helvetica,sans-serif;font-size:11px;text-align:center;color:var(--pip-text);opacity:1}@media(max-height:300px){.timer-pip{gap:5px;padding:8px}.pip-mode-row button{font-size:10px;padding:7px 3px}.pip-clock{font-size:44px}}'+
+   '*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}[hidden]{display:none!important}html,body{margin:0;min-width:240px;width:100%;height:100%;overflow:hidden;font-family:Arial,Helvetica,sans-serif}body{padding:6px;background:#edf2f7;overflow:hidden}.timer-pip{min-height:0;height:100%;padding:12px;border-radius:15px;display:flex;flex-direction:column;justify-content:center;gap:9px;overflow:hidden;transition:background .8s ease,color .8s ease}.pip-picker{display:flex;flex-direction:column;justify-content:center;gap:12px;width:100%}.pip-kicker{font-size:9px;font-weight:700;letter-spacing:.10em;color:var(--pip-text)}.pip-pick-title{font-size:15px;line-height:1.2;font-weight:700;color:var(--pip-text)}.pip-mode-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}.pip-mode-row button{min-width:0;white-space:nowrap;border:1px solid #b9c7d5;background:#fff;color:#203a55;border-radius:8px;padding:9px 4px;font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.1;text-align:center;font-weight:700;cursor:pointer}.pip-mode-row button:hover{background:#eef3fa}.pip-compact{display:flex;flex-direction:column;justify-content:center;gap:7px;width:100%;min-width:0}.pip-compact-head{display:flex;align-items:center;justify-content:space-between;gap:6px}.pip-compact-status{font-family:Arial,Helvetica,sans-serif;font-size:8px;line-height:1;color:var(--pip-text);font-weight:700;letter-spacing:.08em}.pip-clock{font-family:Arial,Helvetica,sans-serif;font-size:48px;line-height:1;font-weight:700;letter-spacing:-.045em;text-align:center;font-variant-numeric:tabular-nums;margin:0;color:var(--pip-text)}.pip-progress{height:6px;border-radius:20px;background:rgba(255,255,255,.6);border:1px solid rgba(25,50,75,.12);overflow:hidden}.pip-progress span{display:block;width:0;height:100%;border-radius:20px;background:var(--pip-accent);transition:width .25s linear,background .8s ease}.pip-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:1px}.pip-actions button{border-radius:7px;padding:7px 5px;border:1px solid #203a55;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;line-height:1.1;cursor:pointer}.pip-primary{background:#203a55;color:#fff}.pip-secondary{background:#fff;color:#203a55}.pip-actions button:disabled{opacity:.55;cursor:default}.pip-is-compact{padding:8px 10px;gap:5px}.pip-is-compact .pip-clock{font-size:45px}.pip-is-compact .pip-compact{gap:5px}'+
    '</style>';
   pip.document.body.innerHTML=timerPipMarkup();
-  pip.document.querySelectorAll("[data-pip-mode]").forEach(b=>b.addEventListener("click",()=>timerSetMode(b.dataset.pipMode)));
-  pip.document.getElementById("pipToggle").addEventListener("click",()=>studyTimer.running?timerPause():timerStart());
-  pip.document.getElementById("pipReset").addEventListener("click",timerReset);
+  pip.document.querySelectorAll("[data-pip-mode]").forEach(b=>b.addEventListener("click",()=>timerPipChooseMode(b.dataset.pipMode)));
+  pip.document.getElementById("pipToggle").addEventListener("click",()=>{if(studyTimer.running)timerPause();else if(studyTimer.remaining>0)timerStart();});
+  pip.document.getElementById("pipReset").addEventListener("click",timerPipReturnToPicker);
   pip.addEventListener("pagehide",()=>{
-   timerPipWindow=null;
+   timerPipWindow=null;timerPipCompact=false;
    if(studyTimer.running)timerStartTicker();
    timerDisplay();
   },{once:true});
   if(studyTimer.running)timerStartTicker();
   timerDisplay();
  }catch(error){
-  timerPipWindow=null;
+  timerPipWindow=null;timerPipCompact=false;
   toast("Não foi possível abrir a janela flutuante. Tente novamente pelo botão Flutuar.");
  }
 }
