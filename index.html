@@ -5,17 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b68">
   <title>IFG 2027 - Painel de estudos</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-timer-polish1">
+  <link rel="stylesheet" href="styles.css?v=20261222-top-timer-link1">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Painel IFG"><span class="brand-mark">IFG</span><span><small>BIBLIOTECÁRIO 2027</small></span></a>
     <div class="top-actions">
-      <div class="global-timer" aria-label="Timer de estudos">
-        <span class="global-timer-symbol">◷</span>
-        <div class="global-timer-readout"><strong id="globalTimerClock">90:00</strong><small id="globalTimerLabel">Pronto para estudar</small></div>
-        <button id="globalTimerToggle" class="btn btn-timer" type="button">Iniciar</button>
-        <button id="globalTimerOpen" class="btn btn-quiet" type="button" title="Abrir cronômetro em janela flutuante">Flutuar</button>
+      <div class="global-timer" aria-label="Tempo restante do timer de estudos">
+        <div class="global-timer-readout"><strong id="globalTimerClock">90:00</strong></div>
+        <button id="globalTimerOpen" class="btn btn-timer" type="button" title="Abrir a aba Timer em Planejamento">Abrir timer</button>
       </div>
       <button id="exportBtn" class="btn btn-quiet top-control">Exportar dados</button>
       <label class="btn btn-quiet file-btn top-control">Importar dados<input id="importFile" type="file" accept="application/json"></label>
@@ -42,6 +40,6 @@
     </main>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=20261222-timer-polish1"></script>
+  <script src="app.js?v=20261222-top-timer-link1"></script>
 </body>
 </html>
