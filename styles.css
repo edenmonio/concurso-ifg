@@ -185,3 +185,47 @@
 
 /* Mapa de indicação de materiais */
 .course-map{display:grid;gap:9px;margin-top:10px}.course-map>div{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fcfbfd}.course-map small{display:block;color:var(--muted);margin-top:4px;line-height:1.45}.syllabus-topic>.course-map{margin:10px 0}
+
+
+/* Escala tipográfica alinhada ao painel do mestrado */
+body{font-size:16px;line-height:1.55}
+.brand{font-size:16px}.brand small{font-size:12px}
+.private-label{font-size:13px}
+.nav-item{font-size:14px}
+.btn,.primary{font-size:13px;padding:10px 13px}
+h1{font-size:30px;line-height:1.2}
+h2,.card-title{font-size:18px}
+h3{font-size:16px}
+.subhead{font-size:15px;line-height:1.6}
+.eyebrow,.side-caption{font-size:11px}
+.exam-chip span{font-size:11px}.exam-chip strong{font-size:16px}
+.metric-label,.label{font-size:12px}
+.metric-value{font-size:29px}
+.small,.note,.footnote,.breaks{font-size:13px;line-height:1.6}
+.field label{font-size:13px}
+.field input,.field select,.field textarea{font-size:14px;padding:11px 12px}
+.topic-check,.checklist,.check{font-size:14px}
+.topic-check span,.topic-check strong,.daily-task-info strong,.record strong{font-size:14px;line-height:1.5}
+.topic-check small,.daily-task-info small,.record p{font-size:12px;line-height:1.55}
+.course-card h3,.note-card h3,.day-plan-head h3{font-size:16px}
+.course-meta,.course-card ul,.course-card summary,.course-card li{font-size:12px;line-height:1.6}
+.card{padding:20px}
+.planned-content strong,.daily-task-info strong,.planned-number{font-size:14px}
+.planned-content small,.status-pending,.status-done,.status-late{font-size:12px}
+.calendar-weekday{font-size:12px}.calendar-day>strong{font-size:13px}
+.calendar-event{font-size:11px;line-height:1.4}
+.subnav-item{font-size:13px;padding:10px 14px}
+.timer-clock{font-size:36px}.timer-mode-row button{font-size:13px}
+.timer-status,.timer-info p{font-size:13px}
+.topic-tracker>summary,.material-config>strong,.activity-form>strong,.tracker-history>strong{font-size:13px}
+.tracker-summary,.activity-grid .field label,.activity-grid .field input,.activity-grid .field select,.activity-grid .field textarea{font-size:12px}
+.part-add-form input,.part-add-form select,.part-row,.part-row button{font-size:12px}
+.course-map{font-size:12px}.course-map small{font-size:12px}
+.topic-status,.mastery-panel label,.mastery-panel select{font-size:12px}
+@media(max-width:650px){
+ h1{font-size:25px}
+ .subhead{font-size:14px}
+ .nav-item{font-size:12px}
+ .card{padding:16px}
+ .btn,.primary{font-size:12px}
+}
