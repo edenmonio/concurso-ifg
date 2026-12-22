@@ -122,14 +122,25 @@ function parseISODate(v){const p=v.split("-").map(Number);return new Date(p[0],p
 function topicKey(id,i){return id+"-"+i;}
 function topicLabel(id,i){const sub=subjects.find(x=>x.id===id);return sub?sub.topics[i]:"";}
 function completedFromDiary(){data.sessions.forEach(x=>{if(x.topicKey)data.checks[x.topicKey]=true;});}
-function topicQueue(){
+function allTopicQueue(){
  const queue=[];
  for(let i=0;i<Math.max(...subjects.map(x=>x.topics.length));i++){
-  subjects.forEach(sub=>{if(i<sub.topics.length&&!data.checks[topicKey(sub.id,i)])queue.push({subject:sub.id,index:i,title:sub.topics[i]});});
+  subjects.forEach(sub=>{if(i<sub.topics.length)queue.push({subject:sub.id,index:i,title:sub.topics[i],key:topicKey(sub.id,i)});});
  }
  return queue;
 }
+function topicQueue(){return allTopicQueue().filter(t=>!data.checks[t.key]);}
+function ensureOriginalDeadlines(){
+ if(data.initialDueDates)return;
+ const start=parseISODate("2026-12-23"),end=parseISODate("2027-02-12"),days=[],holidays=new Set(["2026-12-25","2027-01-01"]);
+ for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const dow=d.getDay(),iso=localISODate(d);if(dow!==0&&dow!==6&&!holidays.has(iso))days.push(iso);}
+ const slots=days.length*4,all=allTopicQueue(),reserve=Math.min(Math.floor(slots*.2),Math.max(0,slots-all.length)),studySlots=slots-reserve;
+ data.initialDueDates={};
+ all.forEach((t,i)=>{const pos=all.length?Math.floor(i*studySlots/all.length):0;data.initialDueDates[t.key]=days[Math.floor(pos/4)]||"2027-02-12";});
+ saveData();
+}
 function buildDynamicPlan(){
+ ensureOriginalDeadlines();
  const start=parseISODate("2026-12-23"), end=parseISODate("2027-02-12"), today=parseISODate(localISODate(new Date()));
  const first=today>start?today:start;
  const days=[], holidays=new Set(["2026-12-25","2027-01-01"]);
@@ -138,6 +149,7 @@ function buildDynamicPlan(){
   if(dow!==0&&dow!==6&&!holidays.has(iso))days.push(iso);
  }
  const slots=days.length*4, queue=topicQueue();
+ const overdue=queue.filter(t=>(data.initialDueDates[t.key]||"9999-12-31")<localISODate(new Date())).length;
  const reserveSlots=Math.min(Math.floor(slots*.2),Math.max(0,slots-queue.length));
  const studySlots=slots-reserveSlots;
  const topicAt={};
@@ -154,7 +166,7 @@ function buildDynamicPlan(){
    plan.push({date,block:b+1,task});
   }
  });
- return {days,slots,queue,plan,studySlots};
+ return {days,slots,queue,plan,studySlots,overdue};
 }
 function headerSection(title,desc){return '<div class="section-head"><div><h2>'+title+'</h2><p>'+desc+'</p></div></div>';}
 function renderOverview(){
@@ -184,8 +196,8 @@ function renderSchedule(){
   const dateObj=parseISODate(date),isToday=date===today;
   html+='<section class="day-plan '+(isToday?"is-today":"")+'"><div class="day-plan-head"><div><h3>'+dateObj.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})+'</h3><span>'+(isToday?"HOJE":"4 BLOCOS · 6H LÍQUIDAS")+'</span></div><span class="pill">'+grouped[date].filter(x=>x.task.kind==="topic").length+' conteúdos</span></div>';
   grouped[date].forEach(x=>{
-   const t=x.task,sub=subjects.find(z=>z.id===t.subject),done=t.kind==="topic"&&!!data.checks[t.key];
-   html+='<div class="planned-block '+(done?"planned-done":"")+'"><div class="planned-number">B'+x.block+'</div><div class="planned-content"><strong>'+esc(t.title)+'</strong><small>'+(sub?sub.name:"Revisão e questões")+' · 90 minutos</small></div>'+(done?'<span class="status-done">Concluído</span>':'<span class="status-pending">Pendente</span>')+'</div>';
+   const t=x.task,sub=subjects.find(z=>z.id===t.subject),done=t.kind==="topic"&&!!data.checks[t.key],late=t.kind==="topic"&&!done&&(data.initialDueDates[t.key]||"9999-12-31")<today;
+   html+='<div class="planned-block '+(done?"planned-done":late?"planned-late":"")+'"><div class="planned-number">B'+x.block+'</div><div class="planned-content"><strong>'+esc(t.title)+'</strong><small>'+(sub?sub.name:"Revisão e questões")+' · 90 minutos</small></div>'+(done?'<span class="status-done">Concluído</span>':late?'<span class="status-late">Atrasado · remanejado</span>':'<span class="status-pending">Pendente</span>')+'</div>';
   });
   html+='</section>';
  });
