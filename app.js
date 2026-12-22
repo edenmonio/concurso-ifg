@@ -123,7 +123,7 @@ function topicKey(id,i){return id+"-"+i;}
 function dayTaskId(item){return item.task.kind==="topic"?item.task.key:"review-"+item.date+"-"+item.block;}
 function dailyGoalHtml(plan){
  const today=localISODate(new Date()),items=plan.plan.filter(x=>x.date===today),status=data.dayStatus[today]||{};
- const done=items.filter(x=>status[dayTaskId(x)]==="done").length,missed=items.filter(x=>status[dayTaskId(x)]==="missed").length;
+ const done=Object.values(status).filter(x=>x==="done").length,missed=Object.values(status).filter(x=>x==="missed").length;
  let html='<div class="card daily-goal"><div class="daily-goal-head"><div><div class="metric-label">META DE HOJE</div><h2 class="card-title">Seu ritmo de hoje</h2><p class="small-note">A meta reinicia automaticamente a cada novo dia; o histórico fica guardado.</p></div><div class="daily-count"><strong>'+done+'/'+items.length+'</strong><span>blocos feitos</span></div></div>';
  if(!items.length) html+='<div class="empty">'+(today<"2026-12-23"?'Seu cronograma começa amanhã, 23/12. A meta diária aparecerá aqui quando começar a rotina.':'Hoje não há blocos programados. Aproveite a pausa ou consulte o próximo dia de estudo.')+'</div>';
  else {
@@ -234,7 +234,13 @@ function renderSyllabus(){
  html+='</div>';});html+='</div>';
  document.getElementById("viewRoot").innerHTML=html;
  document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{selectedSubject=b.dataset.filter;renderSyllabus();}));
- document.querySelectorAll("[data-check]").forEach(c=>c.addEventListener("change",()=>{data.checks[c.dataset.check]=c.checked;saveData();renderSyllabus();}));
+ document.querySelectorAll("[data-check]").forEach(c=>c.addEventListener("change",()=>{
+  const key=c.dataset.check,today=localISODate(new Date());
+  data.checks[key]=c.checked;data.dayStatus[today]=data.dayStatus[today]||{};
+  if(c.checked)data.dayStatus[today][key]="done";
+  else if(data.dayStatus[today][key]==="done")delete data.dayStatus[today][key];
+  saveData();renderSyllabus();
+ }));
 }
 function renderCourses(){
  let html=headerSection("Cursos selecionados","Relação de materiais já identificados no Estratégia. Use os índices para localizar as aulas; confira o PDF da aula antes de registrar páginas ou links específicos.");
