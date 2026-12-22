@@ -372,6 +372,15 @@ function recommendedCoursesForTopic(sid,topic){
  return [main,...relevant].filter(Boolean);
 }
 
+const renderSyllabusBase=renderSyllabus;
+function renderSyllabus(){
+ renderSyllabusBase();
+ document.querySelectorAll("[data-check]").forEach(input=>{
+  const key=input.dataset.check,sid=key.split("-")[0],idx=Number(key.split("-")[1]);
+  const mapped=recommendedCoursesForTopic(sid,topicLabel(sid,idx)),label=input.closest("label");
+  if(mapped.length&&label)label.insertAdjacentHTML("afterend",'<div class="course-map"><b>Curso indicado:</b> '+mapped.map(c=>esc(c.title)+' — '+esc(c.teacher)).join(" · ")+'</div>');
+ });
+}
 function render(){
  const root=document.getElementById("viewRoot");
  if(currentView==="overview")renderOverview();
