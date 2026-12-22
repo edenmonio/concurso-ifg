@@ -503,7 +503,7 @@ function renderOverview(){
  const done=checkedCount(),remaining=plan.queue.length;
  let html='<div class="grid metrics">'+
  '<div class="card"><div class="metric-label">EDITAL CONCLUÍDO</div><div class="metric-value">'+pct(done,allTopics())+'%</div><div class="metric-note">'+done+' de '+allTopics()+' tópicos marcados</div></div>'+
- '<div class="card"><div class="metric-label">HORAS NA SEMANA</div><div class="metric-value">'+(weeklyStudyMinutes()/60).toFixed(1).replace(".",",")+'h</div><div class="metric-note">Meta: 30h de segunda a sexta</div></div>'+
+ '<div class="card"><div class="metric-label">ESTUDO NA SEMANA</div><div class="metric-value">'+formatStudyDuration(weeklyStudyMinutes())+'</div><div class="metric-note">Meta: 30h de segunda a sexta</div></div>'+
  '<div class="card"><div class="metric-label">QUESTÕES RESOLVIDAS</div><div class="metric-value">'+q+'</div><div class="metric-note">'+correctQuestions()+' acertos registrados</div></div>'+
  '<div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+remaining+'</div><div class="metric-note">Recalculados pelo checklist</div></div></div>';
  html+=dailyGoalHtml(plan);
@@ -573,7 +573,8 @@ function topicTrackerHtml(t){
 let timerPipWindow=null;
 let timerPipCompact=false;
 let studyTimer={mode:"study",minutes:90,remaining:5400,running:false,interval:null,intervalOwner:null,endsAt:null,topicKey:"",subject:"esp",course:"",lesson:""};
-function timerFormat(n){n=Math.max(0,Math.floor(n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
+function formatStudyDuration(minutes){minutes=Math.max(0,Math.floor(Number(minutes)||0));const hours=Math.floor(minutes/60),mins=minutes%60;if(hours&&mins)return hours+"h "+mins+" min";if(hours)return hours+"h";return minutes+" min";}
+function timerFormat(n){n=Math.max(0,Math.ceil(n));return n>=60?Math.ceil(n/60)+" min":n+" s";}
 function timerModeLabel(){return studyTimer.mode==="study"?"Estudo":studyTimer.mode==="short"?"Pausa curta":"Pausa longa";}
 function timerColorTheme(){
  const elapsed=Math.max(0,Math.min(1,1-studyTimer.remaining/(studyTimer.minutes*60)));
