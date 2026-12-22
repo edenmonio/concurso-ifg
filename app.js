@@ -794,7 +794,7 @@ function planningTabsHtml(){
  return '<div class="subnav"><button class="subnav-item '+(planningTab==="integrated"?"active":"")+'" data-planning-tab="integrated">Agenda integrada</button><button class="subnav-item '+(planningTab==="calendar"?"active":"")+'" data-planning-tab="calendar">Calendário IFG</button><button class="subnav-item '+(planningTab==="timer"?"active":"")+'" data-planning-tab="timer">Timer</button></div>';
 }
 function studyTabsHtml(){
- return '<div class="subnav"><button class="subnav-item '+(studyTab==="diary"?"active":"")+'" data-study-tab="diary">Diário</button><button class="subnav-item '+(studyTab==="notebook"?"active":"")+'" data-study-tab="notebook">Caderno</button><button class="subnav-item '+(studyTab==="courses"?"active":"")+'" data-study-tab="courses">Materiais</button><button class="subnav-item '+(studyTab==="reviews"?"active":"")+'" data-study-tab="reviews">Revisões</button><button class="subnav-item '+(studyTab==="performance"?"active":"")+'" data-study-tab="performance">Desempenho</button></div>';
+ return '<div class="subnav"><button class="subnav-item '+(studyTab==="diary"?"active":"")+'" data-study-tab="diary">Diário</button><button class="subnav-item '+(studyTab==="notebook"?"active":"")+'" data-study-tab="notebook">Caderno</button><button class="subnav-item '+(studyTab==="courses"?"active":"")+'" data-study-tab="courses">Materiais</button><button class="subnav-item '+(studyTab==="reviews"?"active":"")+'" data-study-tab="reviews">Revisões</button><button class="subnav-item '+(studyTab==="performance"?"active":"")+'" data-study-tab="performance">Desempenho</button><button class="subnav-item '+(studyTab==="consistency"?"active":"")+'" data-study-tab="consistency">Constância</button></div>';
 }
 
 const integratedTasks=[
@@ -895,7 +895,45 @@ function renderIntegratedPlanning(){
  const blocksSelect=document.getElementById("integratedBlocks");if(blocksSelect)blocksSelect.addEventListener("change",()=>{data.integratedBlocksPerDay=Number(blocksSelect.value);saveData();renderIntegratedPlanning();});
  const timeInput=document.getElementById("integratedStartTime");if(timeInput)timeInput.addEventListener("change",()=>{data.scheduleStart=timeInput.value||"08:00";saveData();renderIntegratedPlanning();});
  document.querySelectorAll("[data-int-block]").forEach(select=>select.addEventListener("change",()=>{data.integratedPlan=data.integratedPlan||{};data.integratedPlan[select.dataset.intBlock]=select.value;saveData();renderIntegratedPlanning();}));
-}function renderMyStudy(){if(studyTab==="notebook")return renderNotebook();if(studyTab==="courses")return renderCourses();if(studyTab==="reviews")return renderReviews();if(studyTab==="performance")return renderPerformance();return renderDiary();}
+}
+function renderConsistency(){
+ const today=parseISODate(localISODate(new Date())),days=[],totals=new Map();
+ data.sessions.forEach(s=>totals.set(s.date,(totals.get(s.date)||0)+(Number(s.minutes)||0)));
+ for(let i=83;i>=0;i--){const d=new Date(today);d.setDate(today.getDate()-i);const key=localISODate(d);days.push({date:key,minutes:totals.get(key)||0});}
+ let streak=0;for(let i=days.length-1;i>=0;i--){if(days[i].minutes>0)streak++;else if(i===days.length-1)continue;else break;}
+ const activeDays=days.filter(x=>x.minutes>0).length,minutes=days.reduce((n,x)=>n+x.minutes,0);
+ const cells=days.map(x=>'<div class="consistency-cell level-'+(x.minutes===0?0:x.minutes<30?1:x.minutes<90?2:x.minutes<180?3:4)+'" title="'+x.date.split("-").reverse().join("/")+' · '+formatStudyDuration(x.minutes)+'"></div>').join("");
+ const weeks=[];for(let i=0;i<12;i++){const slice=days.slice(i*7,(i+1)*7),wmin=slice.reduce((n,x)=>n+x.minutes,0);weeks.push({label:slice[0].date.slice(5).split("-").reverse().join("/"),minutes:wmin});}
+ let h=studyTabsHtml()+headerSection("Constância de estudos","Um retrato visual dos últimos 84 dias. Só entram sessões realmente registradas.");
+ h+='<div class="grid metrics"><div class="card"><div class="metric-label">DIAS COM ESTUDO</div><div class="metric-value">'+activeDays+'</div><div class="metric-note">nos últimos 84 dias</div></div><div class="card"><div class="metric-label">SEQUÊNCIA ATUAL</div><div class="metric-value">'+streak+'</div><div class="metric-note">dias consecutivos</div></div><div class="card"><div class="metric-label">TEMPO REGISTRADO</div><div class="metric-value">'+formatStudyDuration(minutes)+'</div><div class="metric-note">nos últimos 84 dias</div></div><div class="card"><div class="metric-label">MÉDIA POR DIA ATIVO</div><div class="metric-value">'+formatStudyDuration(activeDays?Math.round(minutes/activeDays):0)+'</div></div></div>';
+ h+='<section class="card consistency-card"><div class="cardhead"><div><h2>Mapa de atividade</h2><p class="small-note">Cada quadrado representa um dia; a intensidade representa minutos líquidos.</p></div><span class="consistency-legend">Menos <i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i> Mais</span></div><div class="consistency-grid">'+cells+'</div><div class="consistency-months"><span>Há 12 semanas</span><span>Hoje</span></div></section>';
+ h+=headerSection("Resumo por semana","Tempo líquido registrado em cada uma das últimas 12 semanas.");
+ h+='<div class="card consistency-weeks">'+weeks.map(w=>'<div class="consistency-week"><span>'+w.label+'</span><div class="bar"><span style="width:'+Math.min(100,w.minutes/1800*100)+'%"></span></div><strong>'+formatStudyDuration(w.minutes)+'</strong></div>').join("")+'</div>';
+ document.getElementById("viewRoot").innerHTML=h;
+}
+function renderGlobalSearch(){
+ let h=headerSection("Busca geral","Encontre tópicos, cursos, materiais, anotações e sessões sem lembrar em qual aba estão.");
+ h+='<section class="card global-search-card"><label for="globalSearchInput">O que você está procurando?</label><input id="globalSearchInput" type="search" placeholder="Ex.: indexação, Wesley Leite, catalogação..." autocomplete="off"><div id="globalSearchResults" class="global-search-results"><div class="empty">Digite pelo menos duas letras para pesquisar.</div></div></section>';
+ document.getElementById("viewRoot").innerHTML=h;
+ const input=document.getElementById("globalSearchInput"),results=document.getElementById("globalSearchResults");
+ input.addEventListener("input",()=>{
+  const q=input.value.trim().toLocaleLowerCase("pt-BR");if(q.length<2){results.innerHTML='<div class="empty">Digite pelo menos duas letras para pesquisar.</div>';return;}
+  const found=[];
+  subjects.forEach(sub=>sub.topics.forEach((title,i)=>{if(title.toLocaleLowerCase("pt-BR").includes(q)||sub.name.toLocaleLowerCase("pt-BR").includes(q))found.push({kind:"Tópico do edital",title,detail:sub.name,action:"topic",key:topicKey(sub.id,i)});}));
+  courses.forEach(c=>{if([c.title,c.teacher,c.stage].join(" ").toLocaleLowerCase("pt-BR").includes(q))found.push({kind:"Curso",title:c.title,detail:c.teacher+" · "+(c.stage||""),action:"course"});});
+  Object.entries(data.materialParts||{}).forEach(([key,parts])=>parts.forEach(p=>{if((p.title||"").toLocaleLowerCase("pt-BR").includes(q))found.push({kind:"Material cadastrado",title:p.title,detail:topicLabel(key.split("-")[0],Number(key.split("-")[1])),action:"topic",key});}));
+  data.notes.forEach(n=>{if([n.title,n.body,n.topicKey||""].join(" ").toLocaleLowerCase("pt-BR").includes(q))found.push({kind:"Anotação",title:n.title||"Anotação",detail:"Caderno de estudos",action:"notes"});});
+  data.sessions.forEach(s=>{const topic=s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):"";if([s.lesson,s.course,s.notes,topic].join(" ").toLocaleLowerCase("pt-BR").includes(q))found.push({kind:"Sessão registrada",title:topic||s.lesson||"Estudo",detail:s.date.split("-").reverse().join("/")+" · "+formatStudyDuration(s.minutes),action:"diary"});});
+  results.innerHTML=found.length?found.slice(0,60).map(x=>'<button class="global-result" type="button" data-search-action="'+x.action+'" data-search-key="'+esc(x.key||"")+'"><span><small>'+esc(x.kind)+'</small><strong>'+esc(x.title)+'</strong><em>'+esc(x.detail||"")+'</em></span><b>›</b></button>').join(""):'<div class="empty">Nenhum resultado encontrado.</div>';
+ });
+ results.addEventListener("click",e=>{
+  const b=e.target.closest("[data-search-action]");if(!b)return;
+  const action=b.dataset.searchAction,key=b.dataset.searchKey;
+  if(action==="topic"){selectedSubject=key.split("-")[0];currentView="syllabus";render();setTimeout(()=>{const d=document.querySelector('[data-topic-tracker="'+key+'"]');if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"center"});}},80);}
+  else {currentView="my-study";studyTab=action==="course"?"courses":action==="notes"?"notebook":"diary";render();}
+ });
+}
+function renderMyStudy(){if(studyTab==="notebook")return renderNotebook();if(studyTab==="courses")return renderCourses();if(studyTab==="reviews")return renderReviews();if(studyTab==="performance")return renderPerformance();if(studyTab==="consistency")return renderConsistency();return renderDiary();}
 function scheduleBlockTime(block){
  const p=(data.scheduleStart||"08:00").split(":").map(Number);let mins=(p[0]||0)*60+(p[1]||0);
  for(let i=1;i<block;i++)mins+=90+[15,30,15][i-1];
@@ -1141,6 +1179,7 @@ function render(){
  if(currentView==="syllabus")renderSyllabus();
  if(currentView==="my-study")renderMyStudy();
  if(currentView==="materials")renderMaterials();
+ if(currentView==="search")renderGlobalSearch();
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===currentView));
  timerDisplay();window.scrollTo({top:0,behavior:"smooth"});
 }
