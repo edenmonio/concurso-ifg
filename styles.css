@@ -505,3 +505,8 @@ body{
 .integrated-capacity-warning{margin:0 0 14px;background:#fff8ed;border:1px solid #efdfbf;color:#765a2d}
 .integrated-capacity-warning p{color:#816c4a}
 @media(max-width:650px){.integrated-block-actions{grid-column:2;justify-content:flex-start}.integrated-block-title{font-size:12px}}
+
+/* Opções de modo do timer: rótulos curtos e compactos */
+.timer-mode-row{gap:7px}
+.timer-mode-row button{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:10px;line-height:1.2;padding:7px 10px;white-space:nowrap;flex:0 1 auto}
+@media(max-width:520px){.timer-mode-row{gap:5px}.timer-mode-row button{font-size:10px;padding:7px 8px}}
