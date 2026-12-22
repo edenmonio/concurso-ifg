@@ -505,7 +505,7 @@ function renderPerformance(){const stats=subjects.map(s=>{const rows=data.sessio
 
 function renderMaterials(){
  let h=headerSection("Indicação de materiais","Mapa do edital: veja qual curso usar em cada conteúdo, quais complementos foram selecionados e onde ainda é preciso conferir cobertura. A indicação não inventa números de aulas ou páginas.");
- h+='<div class="card"><h3 class="card-title">Como usar esta página</h3><p class="small-note">Comece pelo curso principal da disciplina. Use os complementares apenas nos assuntos específicos indicados. Quando o índice não permitir confirmar a cobertura, a página sinaliza para conferir — não presume que o conteúdo esteja completo.</p></div>';
+
  h+='<div class="filters"><button class="filter-btn '+(selectedSubject==="all"?"active":"")+'" data-material-filter="all">Todas</button>'+subjects.map(s=>'<button class="filter-btn '+(selectedSubject===s.id?"active":"")+'" data-material-filter="'+s.id+'">'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</button>').join("")+'</div>';
  subjects.filter(s=>selectedSubject==="all"||selectedSubject===s.id).forEach(s=>{
   h+='<section class="subject-card"><div class="subject-card-head"><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.weight)+'</p></div><span class="pill">'+s.topics.length+' conteúdos</span></div>';
