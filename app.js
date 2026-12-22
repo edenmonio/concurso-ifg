@@ -108,14 +108,33 @@ const weekly = [
 const defaultData = {checks:{},stages:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]};
 let data = loadData();
 let currentView = "overview";
+let planningTab = "agenda";
+let studyTab = "diary";
 let selectedSubject = "all";
-function loadData(){try{const d=Object.assign({checks:{},stages:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));d.stages=d.stages||{};d.materialParts=d.materialParts||{};d.reviewChecks=d.reviewChecks||{};d.notes=Array.isArray(d.notes)?d.notes:[];d.pdfs=Array.isArray(d.pdfs)?d.pdfs:[];return d;}catch(e){return {checks:{},stages:{},materialParts:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[],reviewChecks:{}};}}
+function loadData(){try{
+ const d=Object.assign({checks:{},stages:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[]},JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"));
+ d.stages=d.stages||{};d.materials=d.materials||{};d.materialParts=d.materialParts||{};d.reviewChecks=d.reviewChecks||{};
+ d.notes=Array.isArray(d.notes)?d.notes:[];d.pdfs=Array.isArray(d.pdfs)?d.pdfs:[];d.sessions=Array.isArray(d.sessions)?d.sessions:[];
+ d.scheduleStart=d.scheduleStart||"08:00";
+ Object.entries(d.materials).forEach(([key,m])=>{
+  d.materialParts[key]=d.materialParts[key]||[];
+  if(m&&Number(m.pagesTotal)>0&&!d.materialParts[key].some(p=>p.legacy&&p.kind==="pdf"))d.materialParts[key].push({id:"legacy-pdf-"+key,kind:"pdf",title:m.name||"PDF cadastrado anteriormente",total:Number(m.pagesTotal),legacy:true});
+  if(m&&Number(m.videosTotal)>0&&!d.materialParts[key].some(p=>p.legacy&&p.kind==="video"))d.materialParts[key].push({id:"legacy-video-"+key,kind:"video",title:"Videoaulas cadastradas anteriormente",total:Number(m.videosTotal),legacy:true});
+ });
+ return d;
+ }catch(e){return {checks:{},stages:{},materialParts:{},sessions:[],dayStatus:{},materials:{},notes:[],pdfs:[],reviewChecks:{},scheduleStart:"08:00"};}}
 function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300);}
 function allTopics(){return subjects.reduce((a,s)=>a+s.topics.length,0);}
 function checkedCount(){return Object.values(data.checks).filter(Boolean).length;}
 function totalHours(){return data.sessions.reduce((n,s)=>n+(Number(s.minutes)||0),0)/60;}
+function weeklyStudyMinutes(){
+ const now=parseISODate(localISODate(new Date())),monday=new Date(now);
+ monday.setDate(now.getDate()-((now.getDay()+6)%7));
+ const start=localISODate(monday),end=localISODate(now);
+ return data.sessions.filter(s=>s.date>=start&&s.date<=end).reduce((n,s)=>n+(Number(s.minutes)||0),0);
+}
 function totalQuestions(){return data.sessions.reduce((n,s)=>n+(Number(s.total)||0),0);}
 function correctQuestions(){return data.sessions.reduce((n,s)=>n+(Number(s.correct)||0),0);}
 function pct(a,b){return b?Math.round(a/b*100):0;}
@@ -193,7 +212,7 @@ function renderOverview(){
  const done=checkedCount(),remaining=plan.queue.length;
  let html='<div class="grid metrics">'+
  '<div class="card"><div class="metric-label">EDITAL CONCLUÍDO</div><div class="metric-value">'+pct(done,allTopics())+'%</div><div class="metric-note">'+done+' de '+allTopics()+' tópicos marcados</div></div>'+
- '<div class="card"><div class="metric-label">HORAS REGISTRADAS</div><div class="metric-value">'+hours.toFixed(1).replace(".",",")+'h</div><div class="metric-note">Meta: 6h líquidas por dia</div></div>'+
+ '<div class="card"><div class="metric-label">HORAS NA SEMANA</div><div class="metric-value">'+(weeklyStudyMinutes()/60).toFixed(1).replace(".",",")+'h</div><div class="metric-note">Meta: 30h de segunda a sexta</div></div>'+
  '<div class="card"><div class="metric-label">QUESTÕES RESOLVIDAS</div><div class="metric-value">'+q+'</div><div class="metric-note">'+correctQuestions()+' acertos registrados</div></div>'+
  '<div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+remaining+'</div><div class="metric-note">Recalculados pelo checklist</div></div></div>';
  html+=dailyGoalHtml(plan);
@@ -205,101 +224,185 @@ function renderOverview(){
  '<tr><td>Conhecimentos Específicos</td><td>20</td><td>60</td><td>'+subjectPct("esp")+'%</td></tr><tr><td>Português</td><td>10</td><td>20</td><td>'+subjectPct("port")+'%</td></tr><tr><td>Legislação</td><td>10</td><td>10</td><td>'+subjectPct("leg")+'%</td></tr><tr><td>RLM</td><td>5</td><td>5</td><td>'+subjectPct("rlm")+'%</td></tr><tr><td>Informática</td><td>5</td><td>5</td><td>'+subjectPct("info")+'%</td></tr></tbody></table></div>';
  document.getElementById("viewRoot").innerHTML=html;
 }
-function topicActivityTotals(key){
- const rows=data.sessions.filter(s=>s.topicKey===key);
+function countUniquePages(rows){
  const ranges=rows.filter(s=>s.pageStart&&s.pageEnd).map(s=>[Number(s.pageStart),Number(s.pageEnd)]).sort((a,b)=>a[0]-b[0]);
- let pages=0,last=0;
- ranges.forEach(([a,b])=>{const from=Math.max(a,last+1);if(b>=from)pages+=b-from+1;last=Math.max(last,b);});
- const legacyPages=rows.reduce((n,s)=>n+(!s.pageStart?Number(s.pagesRead)||0:0),0);
- return rows.reduce((a,s)=>{a.minutes+=Number(s.minutes)||0;a.videos+=Number(s.videosDone)||0;a.questions+=Number(s.total)||0;a.correct+=Number(s.correct)||0;return a;},{minutes:0,pages:pages+legacyPages,videos:0,questions:0,correct:0});
+ let total=0,last=0;ranges.forEach(([a,b])=>{const from=Math.max(a,last+1);if(b>=from)total+=b-from+1;last=Math.max(last,b);});
+ return total+rows.reduce((n,s)=>n+(!s.pageStart?Number(s.pagesRead)||0:0),0);
+}
+function materialProgress(key,part){
+ let rows=data.sessions.filter(s=>s.topicKey===key&&s.materialId===part.id);
+ if(part.legacy&&!rows.length)rows=data.sessions.filter(s=>s.topicKey===key&&!s.materialId&&(part.kind==="pdf"?!!s.pageStart||!!s.pagesRead:Number(s.videosDone)>0));
+ const count=part.kind==="pdf"?countUniquePages(rows):rows.reduce((n,s)=>n+(Number(s.videosDone)||0),0);
+ return {count,total:Number(part.total)||0,pct:Number(part.total)?pct(Math.min(count,Number(part.total)),Number(part.total)):0};
+}
+function topicActivityTotals(key){
+ const rows=data.sessions.filter(s=>s.topicKey===key),groups=new Map();
+ rows.filter(s=>s.pageStart&&s.pageEnd).forEach(s=>{const id=s.materialId||"__legacy__";if(!groups.has(id))groups.set(id,[]);groups.get(id).push(s);});
+ let pages=0;groups.forEach(items=>pages+=countUniquePages(items));
+ pages+=rows.reduce((n,s)=>n+(!s.pageStart?Number(s.pagesRead)||0:0),0);
+ return rows.reduce((a,s)=>{a.minutes+=Number(s.minutes)||0;a.videos+=Number(s.videosDone)||0;a.questions+=Number(s.total)||0;a.correct+=Number(s.correct)||0;return a;},{minutes:0,pages,videos:0,questions:0,correct:0});
 }
 function topicTrackerHtml(t){
- const stats=topicActivityTotals(t.key),sessions=data.sessions.filter(s=>s.topicKey===t.key),material=data.materials[t.key]||{};
- const pagePct=material.pagesTotal?pct(Math.min(stats.pages,material.pagesTotal),material.pagesTotal):0;
- const videoPct=material.videosTotal?pct(Math.min(stats.videos,material.videosTotal),material.videosTotal):0;
- return '<details class="topic-tracker"><summary>Progresso do conteúdo · '+(sessions.length)+' registros</summary>'+
- '<form class="material-config" data-material-config="'+t.key+'"><strong>1. Configure seu material uma única vez</strong><div class="activity-grid">'+
- '<div class="field full"><label>Material / curso / capítulo</label><input name="materialName" value="'+esc(material.name||"")+'" placeholder="Ex.: PDF Estratégia — Aula 03"></div>'+
- '<div class="field"><label>Total de páginas</label><input name="pagesTotal" type="number" min="1" value="'+(material.pagesTotal||"")+'" placeholder="Ex.: 32"></div>'+
- '<div class="field"><label>Total de videoaulas</label><input name="videosTotal" type="number" min="1" value="'+(material.videosTotal||"")+'" placeholder="Ex.: 8"></div>'+
- '<div class="field full"><button class="mini-action" type="submit">Salvar material</button></div></div></form>'+
-  '<div class="parts-panel"><strong>PDFs e videoaulas deste tópico</strong><form class="part-add-form" data-part-add="'+t.key+'"><select name="kind"><option value="pdf">PDF</option><option value="video">Videoaula</option></select><input name="title" required placeholder="Nome do PDF ou da aula"><input name="total" type="number" min="0" placeholder="Total de páginas/aulas"><button class="mini-action" type="submit">Adicionar</button></form><div class="part-list">'+((data.materialParts&&data.materialParts[t.key]||[]).length?(data.materialParts[t.key]||[]).map(part=>'<div class="part-row"><label><input type="checkbox" data-part-done="'+t.key+'" data-part-id="'+part.id+'" '+(part.done?"checked":"")+'> <span><b>'+(part.kind==="pdf"?"PDF":"Videoaula")+'</b> · '+esc(part.title)+'</span></label><small>'+(part.total?part.total+(part.kind==="pdf"?" páginas":" aulas"):"")+'</small><button type="button" data-part-remove="'+t.key+'" data-part-id="'+part.id+'">Excluir</button></div>').join(""):'<small>Nenhum PDF ou vídeo cadastrado neste tópico ainda.</small>')+'</div></div>'+
-  '<div class="stage-checklist"><strong>Outras etapas do tópico:</strong>'+[["questions","Questões"],["review","Revisão"]].map(([id,label])=>'<label class="stage-check"><input type="checkbox" data-stage="'+t.key+'" data-stage-id="'+id+'" '+((data.stages&&data.stages[t.key]&&data.stages[t.key][id])?"checked":"")+'><span>'+label+'</span></label>').join("")+'</div>'+
- '<div class="tracker-summary"><span>Leitura: <b>'+stats.pages+(material.pagesTotal?' / '+material.pagesTotal+' págs. ('+pagePct+'%)':' págs.')+'</b></span><span>Vídeos: <b>'+stats.videos+(material.videosTotal?' / '+material.videosTotal+' ('+videoPct+'%)':'')+'</b></span><span>Questões: <b>'+stats.questions+'</b> ('+stats.correct+' acertos)</span><span>Tempo: <b>'+Math.round(stats.minutes/60*10)/10+'h</b></span></div>'+
- '<form class="activity-form" data-topic-log="'+t.key+'"><input type="hidden" name="topicKey" value="'+t.key+'"><strong>2. Registre somente o avanço de hoje</strong><div class="activity-grid">'+
- '<div class="field"><label>O que estudou?</label><select name="activityType"><option value="reading">Leitura</option><option value="video">Videoaula</option><option value="questions">Questões</option><option value="review">Revisão / resumo</option></select></div>'+
- '<div class="field"><label>Tempo (minutos)</label><input name="minutes" type="number" min="0" max="600" value="90"></div>'+
- '<div class="field activity-reading"><label>Da página</label><input name="pageStart" type="number" min="1" placeholder="Ex.: 1"></div>'+
- '<div class="field activity-reading"><label>Até a página</label><input name="pageEnd" type="number" min="1" placeholder="Ex.: 5"></div>'+
- '<div class="field activity-video" hidden><label>Videoaulas assistidas hoje</label><input name="videosDone" type="number" min="0" placeholder="Ex.: 2"></div>'+
+ const stats=topicActivityTotals(t.key),sessions=data.sessions.filter(s=>s.topicKey===t.key),parts=(data.materialParts&&data.materialParts[t.key]||[]);
+ const materialOptions=parts.map(p=>'<option value="'+esc(p.id)+'">'+(p.kind==="pdf"?"PDF":"Videoaula")+' · '+esc(p.title)+'</option>').join("");
+ const partsHtml=parts.length?parts.map(part=>{
+  const p=materialProgress(t.key,part),unit=part.kind==="pdf"?"páginas":"aulas";
+  return '<article class="material-progress-card"><div class="material-progress-head"><div><b>'+(part.kind==="pdf"?"PDF":"Videoaula")+' · '+esc(part.title)+'</b><small>'+(p.total?p.count+' de '+p.total+' '+unit+' · '+p.pct+'%':p.count+' '+unit+' registradas')+'</small></div><button type="button" class="text-action" data-part-remove="'+t.key+'" data-part-id="'+part.id+'">Remover</button></div>'+(p.total?'<div class="bar material-progress-bar"><span style="width:'+p.pct+'%"></span></div>':'')+'</article>';
+ }).join(""):'<div class="empty compact-empty">Adicione aqui cada PDF ou conjunto de videoaulas deste tópico.</div>';
+ return '<details class="topic-tracker" data-topic-tracker="'+t.key+'"><summary>Materiais e acompanhamento · '+parts.length+' materiais · '+sessions.length+' registros</summary>'+
+ '<div class="parts-panel"><strong>Materiais deste tópico</strong><form class="part-add-form" data-part-add="'+t.key+'"><select name="kind"><option value="pdf">PDF</option><option value="video">Videoaulas</option></select><input name="title" required placeholder="Nome do PDF ou conjunto de aulas"><input name="total" type="number" min="1" placeholder="Total de páginas/aulas"><button class="mini-action" type="submit">Adicionar</button></form><div class="material-progress-list">'+partsHtml+'</div></div>'+
+ '<div class="tracker-summary"><span>Páginas lidas: <b>'+stats.pages+'</b></span><span>Videoaulas: <b>'+stats.videos+'</b></span><span>Questões: <b>'+stats.questions+'</b> ('+stats.correct+' acertos)</span><span>Tempo: <b>'+Math.round(stats.minutes/60*10)/10+'h</b></span></div>'+
+ '<form class="activity-form" data-topic-log="'+t.key+'"><input type="hidden" name="topicKey" value="'+t.key+'"><strong>Registrar o que você fez hoje</strong><div class="activity-grid">'+
+ '<div class="field"><label>Atividade</label><select name="activityType"><option value="reading">Leitura de PDF</option><option value="video">Videoaula</option><option value="questions">Questões</option><option value="review">Revisão / resumo</option></select></div>'+
+ '<div class="field activity-material"><label>Material</label><select name="materialId"><option value="">Selecione um material</option>'+materialOptions+'</select></div>'+
+ '<div class="field"><label>Tempo estudado (minutos)</label><input name="minutes" type="number" min="0" max="600" value="90"></div>'+
+ '<div class="field activity-reading"><label>Da página</label><input name="pageStart" type="number" min="1" placeholder="Ex.: 36"></div>'+
+ '<div class="field activity-reading"><label>Até a página</label><input name="pageEnd" type="number" min="1" placeholder="Ex.: 45"></div>'+
+ '<div class="field activity-video" hidden><label>Videoaulas concluídas nesta sessão</label><input name="videosDone" type="number" min="1" placeholder="Ex.: 1"></div>'+
  '<div class="field activity-questions" hidden><label>Questões resolvidas</label><input name="total" type="number" min="0" placeholder="Ex.: 20"></div>'+
  '<div class="field activity-questions" hidden><label>Acertos</label><input name="correct" type="number" min="0" placeholder="Ex.: 15"></div>'+
-  '<div class="field full"><label>Localização (curso / aula / PDF)</label><input name="lesson" placeholder="Ex.: Biblioteconomia IFG · Aula 03 · PDF"></div>'+
+ '<div class="field full"><label>Curso / aula / localização (opcional)</label><input name="lesson" placeholder="Ex.: Biblioteconomia IFG · Aula 03"></div>'+
  '<div class="field full"><label>Anotações (opcional)</label><textarea name="notes" placeholder="Dúvidas ou pontos para revisar..."></textarea></div>'+
- '<div class="field full"><button class="primary" type="submit">Registrar avanço de hoje</button></div></div></form>'+
- (sessions.length?'<div class="tracker-history"><strong>Seu ritmo por dia</strong>'+sessions.slice().reverse().map(s=>'<p><b>'+esc(s.date)+'</b> · '+(s.activityType==="reading"&&s.pageStart&&s.pageEnd?'páginas '+s.pageStart+'–'+s.pageEnd:s.activityType==="video"?(s.videosDone||0)+' videoaula(s)':s.activityType==="questions"?(s.correct||0)+'/'+(s.total||0)+' questões': 'revisão')+' · '+(s.minutes||0)+' min'+(s.notes?' · '+esc(s.notes):'')+'</p>').join("")+'</div>':'')+
- '<label class="finish-topic"><input type="checkbox" data-finish-topic="'+t.key+'" '+(data.checks[t.key]?'checked':'')+'><span><strong>Finalizei este conteúdo</strong><small>O conteúdo sai do cronograma e seu histórico de ritmo fica guardado.</small></span></label></details>';
+ '<div class="field full"><button class="primary" type="submit">Salvar avanço</button></div></div></form>'+
+ (sessions.length?'<div class="tracker-history"><strong>Histórico deste tópico</strong>'+sessions.slice().reverse().slice(0,8).map(s=>'<p><b>'+esc(s.date)+'</b> · '+(s.activityType==="reading"&&s.pageStart&&s.pageEnd?'páginas '+s.pageStart+'–'+s.pageEnd:s.activityType==="video"?(s.videosDone||0)+' videoaula(s)':s.activityType==="questions"?(s.correct||0)+'/'+(s.total||0)+' questões':s.activityType==="review"?'revisão':'sessão de foco')+' · '+(s.minutes||0)+' min'+(s.notes?' · '+esc(s.notes):'')+'</p>').join("")+'</div>':'')+
+ '<div class="stage-checklist"><strong>Outras etapas</strong>'+[["questions","Questões (etapa de estudo)"],["review","Revisão realizada"]].map(([id,label])=>'<label class="stage-check"><input type="checkbox" data-stage="'+t.key+'" data-stage-id="'+id+'" '+((data.stages&&data.stages[t.key]&&data.stages[t.key][id])?"checked":"")+'><span>'+label+'</span></label>').join("")+'</div>'+
+ '<label class="finish-topic"><input type="checkbox" data-finish-topic="'+t.key+'" '+(data.checks[t.key]?'checked':'')+'><span><strong>Concluí este tópico</strong><small>Isso retira o assunto da fila do cronograma. Não é uma avaliação automática de domínio.</small></span></label></details>';
 }
 
 let studyTimer={mode:"study",minutes:90,remaining:5400,running:false,interval:null,topicKey:"",subject:"esp",course:"",lesson:""};
 function timerFormat(n){n=Math.max(0,Math.floor(n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
-function timerDisplay(){const c=document.getElementById("timerClock"),p=document.getElementById("timerProgress"),s=document.getElementById("timerStatus");if(c)c.textContent=timerFormat(studyTimer.remaining);if(p)p.style.width=(100*(1-studyTimer.remaining/(studyTimer.minutes*60)))+"%";if(s){if(studyTimer.running)s.textContent="Em andamento · foco total";else if(studyTimer.remaining===0)s.textContent=studyTimer.mode==="study"?"Sessão concluída e registrada":"Pausa concluída";}}
+function timerDisplay(){
+ const clock=timerFormat(studyTimer.remaining),c=document.getElementById("timerClock"),p=document.getElementById("timerProgress"),s=document.getElementById("timerStatus"),globalClock=document.getElementById("globalTimerClock"),globalLabel=document.getElementById("globalTimerLabel"),toggle=document.getElementById("globalTimerToggle");
+ if(c)c.textContent=clock;if(p)p.style.width=(100*(1-studyTimer.remaining/(studyTimer.minutes*60)))+"%";
+ if(s){if(studyTimer.running)s.textContent="Em andamento · foco total";else if(studyTimer.remaining===0)s.textContent=studyTimer.mode==="study"?"Sessão concluída e registrada":"Pausa concluída";else if(s.textContent==="Em andamento · foco total")s.textContent="Pausado · tempo preservado";}
+ if(globalClock)globalClock.textContent=clock;
+ if(globalLabel)globalLabel.textContent=studyTimer.running?"Em andamento":studyTimer.mode==="study"?"Foco de estudo":studyTimer.mode==="short"?"Pausa curta":"Pausa longa";
+ if(toggle)toggle.textContent=studyTimer.running?"Pausar":"Iniciar";
+}
+function timerStart(){
+ if(studyTimer.running)return;if(studyTimer.remaining<=0)studyTimer.remaining=studyTimer.minutes*60;
+ studyTimer.running=true;studyTimer.interval=setInterval(()=>{studyTimer.remaining=Math.max(0,studyTimer.remaining-1);timerDisplay();if(!studyTimer.remaining)timerComplete();},1000);timerDisplay();
+}
+function timerPause(){
+ timerStopInterval();studyTimer.running=false;const s=document.getElementById("timerStatus");if(s)s.textContent="Pausado · tempo preservado";timerDisplay();
+}
+function bindGlobalTimer(){
+ const toggle=document.getElementById("globalTimerToggle"),open=document.getElementById("globalTimerOpen");
+ if(toggle)toggle.addEventListener("click",()=>studyTimer.running?timerPause():timerStart());
+ if(open)open.addEventListener("click",()=>{currentView="planning";planningTab="timer";bindGlobalTimer();
+render();});
+ timerDisplay();
+}
 function timerStopInterval(){if(studyTimer.interval){clearInterval(studyTimer.interval);studyTimer.interval=null;}}
 function timerRecordStudy(){const mins=Math.floor((studyTimer.minutes*60-studyTimer.remaining)/60);if(mins<1){toast("Sessão muito curta para registrar.");return false;}const key=studyTimer.topicKey||"";data.sessions.push({date:localISODate(new Date()),subject:key?key.split("-")[0]:studyTimer.subject||"rev",topicKey:key,activityType:"other",minutes:mins,course:studyTimer.course||"",lesson:studyTimer.lesson||"Timer de estudo",total:0,correct:0,completeTopic:false,notes:"Sessão registrada pelo timer"});saveData();toast(mins+" min líquidos registrados no diário.");return true;}
 function timerComplete(){timerStopInterval();studyTimer.running=false;studyTimer.remaining=0;if(studyTimer.mode==="study")timerRecordStudy();const s=document.getElementById("timerStatus");if(s)s.textContent=studyTimer.mode==="study"?"Sessão concluída e registrada":"Pausa concluída";timerDisplay();}
-function bindTimer(){const mode=document.getElementById("timerMode");if(!mode)return;const mins=document.getElementById("timerMinutes"),topic=document.getElementById("timerTopic"),subject=document.getElementById("timerSubject"),course=document.getElementById("timerCourse"),lesson=document.getElementById("timerLesson");mode.value=studyTimer.mode;mins.value=studyTimer.minutes;topic.value=studyTimer.topicKey;subject.value=studyTimer.subject;course.value=studyTimer.course;lesson.value=studyTimer.lesson;const upd=()=>{studyTimer.topicKey=topic.value;studyTimer.subject=subject.value;studyTimer.course=course.value;studyTimer.lesson=lesson.value;};mode.onchange=()=>{const n=({study:90,short:15,long:30})[mode.value]||90;mins.value=n;studyTimer.mode=mode.value;studyTimer.minutes=n;studyTimer.remaining=n*60;timerDisplay();};mins.onchange=()=>{timerStopInterval();studyTimer.running=false;studyTimer.minutes=Math.max(1,Math.min(240,Number(mins.value)||90));studyTimer.remaining=studyTimer.minutes*60;timerDisplay();};[topic,subject,course,lesson].forEach(x=>{x.addEventListener("change",upd);x.addEventListener("input",upd);});document.getElementById("timerStart").onclick=()=>{if(studyTimer.running)return;studyTimer.running=true;studyTimer.interval=setInterval(()=>{studyTimer.remaining=Math.max(0,studyTimer.remaining-1);timerDisplay();if(!studyTimer.remaining)timerComplete();},1000);timerDisplay();};document.getElementById("timerPause").onclick=()=>{timerStopInterval();studyTimer.running=false;const s=document.getElementById("timerStatus");if(s)s.textContent="Pausado · tempo preservado";};document.getElementById("timerReset").onclick=()=>{timerStopInterval();studyTimer.running=false;studyTimer.remaining=studyTimer.minutes*60;timerDisplay();};document.getElementById("timerFinish").onclick=()=>{timerStopInterval();studyTimer.running=false;if(studyTimer.mode==="study"&&timerRecordStudy()){studyTimer.remaining=studyTimer.minutes*60;timerDisplay();const s=document.getElementById("timerStatus");if(s)s.textContent="Sessão salva";}else if(studyTimer.mode!=="study"){studyTimer.remaining=studyTimer.minutes*60;timerDisplay();}};timerDisplay();}
+function bindTimer(){const mode=document.getElementById("timerMode");if(!mode)return;const mins=document.getElementById("timerMinutes"),topic=document.getElementById("timerTopic"),subject=document.getElementById("timerSubject"),course=document.getElementById("timerCourse"),lesson=document.getElementById("timerLesson");mode.value=studyTimer.mode;mins.value=studyTimer.minutes;topic.value=studyTimer.topicKey;subject.value=studyTimer.subject;course.value=studyTimer.course;lesson.value=studyTimer.lesson;const upd=()=>{studyTimer.topicKey=topic.value;studyTimer.subject=subject.value;studyTimer.course=course.value;studyTimer.lesson=lesson.value;};mode.onchange=()=>{const n=({study:90,short:15,long:30})[mode.value]||90;mins.value=n;studyTimer.mode=mode.value;studyTimer.minutes=n;studyTimer.remaining=n*60;timerDisplay();};mins.onchange=()=>{timerStopInterval();studyTimer.running=false;studyTimer.minutes=Math.max(1,Math.min(240,Number(mins.value)||90));studyTimer.remaining=studyTimer.minutes*60;timerDisplay();};[topic,subject,course,lesson].forEach(x=>{x.addEventListener("change",upd);x.addEventListener("input",upd);});document.getElementById("timerStart").onclick=timerStart;document.getElementById("timerPause").onclick=timerPause;document.getElementById("timerReset").onclick=()=>{timerStopInterval();studyTimer.running=false;studyTimer.remaining=studyTimer.minutes*60;timerDisplay();};document.getElementById("timerFinish").onclick=()=>{timerStopInterval();studyTimer.running=false;if(studyTimer.mode==="study"&&timerRecordStudy()){studyTimer.remaining=studyTimer.minutes*60;timerDisplay();const s=document.getElementById("timerStatus");if(s)s.textContent="Sessão salva";}else if(studyTimer.mode!=="study"){studyTimer.remaining=studyTimer.minutes*60;timerDisplay();}};timerDisplay();}
 function dailyStudyMinutes(){const d=localISODate(new Date());return data.sessions.filter(s=>s.date===d).reduce((n,s)=>n+(Number(s.minutes)||0),0);}
 function timerHtml(){return '<div class="timer-page"><div class="timer-intro"><div><div class="metric-label">SUA CENTRAL DE FOCO</div><h2>Timer de estudo</h2><p>Blocos de 90 minutos, pausas curtas e pausa longa, sem misturar descanso com horas líquidas.</p></div><div class="timer-today"><span>TEMPO LÍQUIDO REGISTRADO</span><strong>'+dailyStudyMinutes()+'</strong><small>minutos hoje</small></div></div><div class="card timer-main"><select id="timerMode" hidden><option value="study">Estudo</option><option value="short">Pausa curta</option><option value="long">Pausa longa</option></select><div class="timer-mode-row"><button type="button" data-timer-preset="study" class="'+(studyTimer.mode==="study"?"active":"")+'">Estudo · 90 min</button><button type="button" data-timer-preset="short" class="'+(studyTimer.mode==="short"?"active":"")+'">Pausa curta · 15 min</button><button type="button" data-timer-preset="long" class="'+(studyTimer.mode==="long"?"active":"")+'">Pausa longa · 30 min</button></div><div class="timer-clock" id="timerClock">90:00</div><div class="timer-progress"><span id="timerProgress"></span></div><div class="timer-status" id="timerStatus">Pronto para começar</div><div class="timer-settings"><div class="field"><label for="timerMinutes">Duração personalizada (minutos)</label><input id="timerMinutes" type="number" min="1" max="240" value="'+studyTimer.minutes+'"></div><div class="field"><label for="timerTopic">Tópico do edital</label><select id="timerTopic"><option value="">Estudo geral</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label for="timerSubject">Disciplina (se não vincular tópico)</label><select id="timerSubject">'+subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("")+'<option value="rev">Revisão</option></select></div><div class="field"><label for="timerCourse">Curso / professor</label><input id="timerCourse" placeholder="Ex.: Biblioteconomia IFG — Wesley Leite"></div><div class="field full"><label for="timerLesson">Aula / PDF / páginas</label><input id="timerLesson" placeholder="Ex.: Aula 03 · PDF páginas 10–20"></div></div><div class="timer-buttons"><button class="primary" id="timerStart">Iniciar / retomar</button><button class="mini-action secondary" id="timerPause">Pausar</button><button class="mini-action secondary" id="timerReset">Reiniciar</button><button class="mini-action" id="timerFinish">Finalizar e salvar</button></div></div><div class="grid two-col timer-info"><div class="card"><h3 class="card-title">Como funciona</h3><p>O tempo só conta enquanto o timer está rodando. Pausar interrompe a contagem; ao finalizar, apenas os minutos efetivamente estudados entram no diário e na meta líquida.</p><p>Pausas de 15 e 30 minutos não entram nas horas estudadas.</p></div><div class="card"><h3 class="card-title">Sua rotina</h3><div class="progress-row"><span>Blocos de estudo</span><strong>4 × 90 min</strong></div><div class="progress-row"><span>Pausas curtas</span><strong>2 × 15 min</strong></div><div class="progress-row"><span>Pausa longa / almoço</span><strong>30 min</strong></div></div></div></div>';}
-function renderTimer(){document.getElementById("viewRoot").innerHTML=headerSection("Timer","Controle os blocos de foco e pausas. O registro de estudo vai direto para o diário.")+timerHtml();bindTimer();document.querySelectorAll("[data-timer-preset]").forEach(b=>b.onclick=()=>{const mode=b.dataset.timerPreset,n=({study:90,short:15,long:30})[mode];timerStopInterval();studyTimer.running=false;studyTimer.mode=mode;studyTimer.minutes=n;studyTimer.remaining=n*60;renderTimer();document.querySelectorAll("[data-timer-preset]").forEach(x=>x.classList.toggle("active",x.dataset.timerPreset===mode));});}
+function renderTimer(){document.getElementById("viewRoot").innerHTML=planningTabsHtml()+headerSection("Timer","Inicie uma sessão, vincule-a a um tópico e continue navegando pelo painel enquanto o cronômetro roda.")+timerHtml();bindTimer();document.querySelectorAll("[data-timer-preset]").forEach(b=>b.onclick=()=>{const mode=b.dataset.timerPreset,n=({study:90,short:15,long:30})[mode];timerStopInterval();studyTimer.running=false;studyTimer.mode=mode;studyTimer.minutes=n;studyTimer.remaining=n*60;renderTimer();document.querySelectorAll("[data-timer-preset]").forEach(x=>x.classList.toggle("active",x.dataset.timerPreset===mode));});}
+function planningTabsHtml(){
+ return '<div class="subnav"><button class="subnav-item '+(planningTab==="agenda"?"active":"")+'" data-planning-tab="agenda">Agenda</button><button class="subnav-item '+(planningTab==="calendar"?"active":"")+'" data-planning-tab="calendar">Calendário</button><button class="subnav-item '+(planningTab==="timer"?"active":"")+'" data-planning-tab="timer">Timer</button></div>';
+}
+function studyTabsHtml(){
+ return '<div class="subnav"><button class="subnav-item '+(studyTab==="diary"?"active":"")+'" data-study-tab="diary">Diário</button><button class="subnav-item '+(studyTab==="notebook"?"active":"")+'" data-study-tab="notebook">Caderno</button><button class="subnav-item '+(studyTab==="courses"?"active":"")+'" data-study-tab="courses">Materiais</button><button class="subnav-item '+(studyTab==="reviews"?"active":"")+'" data-study-tab="reviews">Revisões</button><button class="subnav-item '+(studyTab==="performance"?"active":"")+'" data-study-tab="performance">Desempenho</button></div>';
+}
+function renderPlanning(){if(planningTab==="calendar")return renderCalendar();if(planningTab==="timer")return renderTimer();return renderSchedule();}
+function renderMyStudy(){if(studyTab==="notebook")return renderNotebook();if(studyTab==="courses")return renderCourses();if(studyTab==="reviews")return renderReviews();if(studyTab==="performance")return renderPerformance();return renderDiary();}
+function scheduleBlockTime(block){
+ const p=(data.scheduleStart||"08:00").split(":").map(Number);let mins=(p[0]||0)*60+(p[1]||0);
+ for(let i=1;i<block;i++)mins+=90+[15,30,15][i-1];
+ const end=mins+90,fmt=n=>String(Math.floor(n/60)%24).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+ return fmt(mins)+"–"+fmt(end);
+}
 function renderSchedule(){
  const dynamic=buildDynamicPlan(),today=localISODate(new Date());
- let html=headerSection("Cronograma dinâmico","A agenda abaixo é recalculada a partir dos tópicos que ainda não foram concluídos. Ao concluir um assunto, os próximos ocupam os espaços liberados.");
- html+='<div class="grid metrics schedule-metrics"><div class="card"><div class="metric-label">TÓPICOS CONCLUÍDOS</div><div class="metric-value">'+checkedCount()+'</div><div class="metric-note">De '+allTopics()+' do edital</div></div><div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+dynamic.queue.length+'</div></div><div class="card"><div class="metric-label">CONTEÚDOS ATRASADOS</div><div class="metric-value">'+dynamic.overdue+'</div></div><div class="card"><div class="metric-label">BLOCOS DISPONÍVEIS</div><div class="metric-value">'+dynamic.slots+'</div></div><div class="card"><div class="metric-label">DIAS DE ESTUDO</div><div class="metric-value">'+dynamic.days.length+'</div><div class="metric-note">6h por dia útil</div></div></div>';
+ let html=planningTabsHtml()+headerSection("Planejamento de estudos","A lista de tarefas é a base. Os horários são sugestões editáveis; você pode seguir a ordem que funcionar melhor no dia.");
+ html+='<div class="card plan-settings"><div><strong>Horário sugerido de início</strong><p class="small-note">Quatro blocos de 90 minutos, com pausas entre eles. Altere o início sem mudar suas metas.</p></div><label class="start-time-field">Começar às <input id="planStartTime" type="time" value="'+esc(data.scheduleStart||"08:00")+'"></label><div class="plan-time-preview">'+[1,2,3,4].map(i=>'<span><b>Bloco '+i+'</b>'+scheduleBlockTime(i)+'</span>').join("")+'</div></div>';
+ html+='<div class="grid metrics schedule-metrics"><div class="card"><div class="metric-label">TÓPICOS CONCLUÍDOS</div><div class="metric-value">'+checkedCount()+'</div><div class="metric-note">De '+allTopics()+' do edital</div></div><div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+dynamic.queue.length+'</div></div><div class="card"><div class="metric-label">CONTEÚDOS ATRASADOS</div><div class="metric-value">'+dynamic.overdue+'</div></div><div class="card"><div class="metric-label">DIAS DE ESTUDO</div><div class="metric-value">'+dynamic.days.length+'</div><div class="metric-note">Segunda a sexta · 6h/dia</div></div></div>';
  html+=dailyGoalHtml(dynamic);
- if(!dynamic.days.length)html+='<div class="empty">Não há dias de estudo disponíveis antes da prova. Consulte o histórico e a revisão final.</div>';
- const grouped={};dynamic.plan.forEach(x=>(grouped[x.date]??=[]).push(x));
- html+='<div class="dynamic-days">';
+ if(!dynamic.days.length)html+='<div class="empty">Não há dias de estudo disponíveis antes da prova. Consulte o Edital e as revisões finais.</div>';
+ const grouped={};dynamic.plan.forEach(x=>(grouped[x.date]??=[]).push(x));html+='<div class="dynamic-days">';
  Object.keys(grouped).forEach(date=>{
   const dateObj=parseISODate(date),isToday=date===today;
   html+='<section class="day-plan '+(isToday?"is-today":"")+'"><div class="day-plan-head"><div><h3>'+dateObj.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})+'</h3><span>'+(isToday?"HOJE":"4 BLOCOS · 6H LÍQUIDAS")+'</span></div><span class="pill">'+grouped[date].filter(x=>x.task.kind==="topic").length+' conteúdos</span></div>';
   grouped[date].forEach(x=>{
    const t=x.task,sub=subjects.find(z=>z.id===t.subject),done=t.kind==="topic"&&!!data.checks[t.key],late=t.kind==="topic"&&!done&&(data.initialDueDates[t.key]||"9999-12-31")<today;
-   html+='<div class="planned-block '+(done?"planned-done":late?"planned-late":"")+'"><div class="planned-number">B'+x.block+'</div><div class="planned-content"><strong>'+esc(t.title)+'</strong><small>'+(sub?sub.name:"Revisão e questões")+' · 90 minutos</small></div>'+(done?'<span class="status-done">Concluído</span>':late?'<span class="status-late">Atrasado · remanejado</span>':'<span class="status-pending">Pendente</span>')+'</div>'+(t.kind==="topic"?topicTrackerHtml({key:t.key,title:t.title}):"");
+   html+='<div class="planned-block '+(done?"planned-done":late?"planned-late":"")+'"><div class="planned-number">B'+x.block+'</div><div class="planned-content"><strong>'+esc(t.title)+'</strong><small>'+scheduleBlockTime(x.block)+' · '+(sub?sub.name:"Revisão e questões")+' · 90 min</small></div><div class="planned-actions">'+(done?'<span class="status-done">Concluído</span>':late?'<span class="status-late">Atrasado · remanejado</span>':'<span class="status-pending">Pendente</span>')+(t.kind==="topic"?'<button class="mini-action secondary" type="button" data-open-topic="'+t.key+'">Abrir tópico</button>':'')+'</div></div>';
   });
   html+='</section>';
  });
- html+='</div><p class="breaks">Pausas: 15 min após o bloco 1 · 30 min após o bloco 2 · 15 min após o bloco 3. Sábado e domingo permanecem livres.</p>';
- html+=headerSection("Histórico integrado","Tudo o que você registra nas atividades do cronograma também aparece aqui, sem manter um diário separado.");
- html+=data.sessions.length?'<div class="records">'+data.sessions.slice().reverse().map(s=>{const sub=subjects.find(x=>x.id===s.subject),topic=s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):"";return '<article class="record"><div><strong>'+esc(s.date)+' · '+esc(sub?sub.name:"Estudo")+'</strong><p>'+esc(topic||s.lesson||"Atividade de estudo")+' · '+esc(({reading:"Leitura",video:"Videoaula",questions:"Questões",review:"Revisão",other:"Outra"})[s.activityType]||"Estudo")+' · '+(s.minutes||0)+' min'+(s.pagesRead?' · '+s.pagesRead+' páginas':'')+(s.videosDone?' · '+s.videosDone+' aulas':'')+(s.total?' · '+s.correct+'/'+s.total+' questões':'')+'</p>'+(s.notes?'<p>'+esc(s.notes)+'</p>':'')+'</div></article>';}).join("")+'</div>':'<div class="empty">Seus registros aparecerão aqui conforme você estudar.</div>';
- html+='<div class="card"><h3 class="card-title">Como o ajuste funciona</h3><p class="small-note">O cronograma distribui os assuntos ainda não marcados em blocos de 90 minutos. Quando você conclui um tópico pelo checklist ou pelo Diário, ele sai da fila e os demais são redistribuídos. Os blocos restantes ficam reservados para revisão, questões e simulados. Os registros anteriores não são apagados.</p></div>';
+ html+='</div><p class="breaks">Pausas sugeridas: 15 min após o bloco 1 · 30 min para almoço após o bloco 2 · 15 min após o bloco 3. Sábado e domingo ficam livres.</p>';
+ html+='<div class="card"><h3 class="card-title">Como o planejamento se ajusta</h3><p class="small-note">Os assuntos ainda pendentes são distribuídos até a prova. Ao concluir um tópico no Edital, ele sai da fila e os demais são redistribuídos. Marcar uma tarefa como feita não altera automaticamente seu domínio do conteúdo.</p></div>';
  document.getElementById("viewRoot").innerHTML=html;
- document.querySelectorAll("[data-material-config]").forEach(form=>form.addEventListener("submit",e=>{e.preventDefault();const f=new FormData(form),key=form.dataset.materialConfig;data.materials[key]={name:f.get("materialName")||"",pagesTotal:Number(f.get("pagesTotal")||0),videosTotal:Number(f.get("videosTotal")||0)};saveData();renderSchedule();toast("Material salvo para este conteúdo.");}));
- document.querySelectorAll("[data-topic-log]").forEach(form=>{const type=form.elements.activityType;const update=()=>{form.querySelectorAll(".activity-reading").forEach(x=>x.hidden=type.value!=="reading");form.querySelectorAll(".activity-video").forEach(x=>x.hidden=type.value!=="video");form.querySelectorAll(".activity-questions").forEach(x=>x.hidden=type.value!=="questions");};type.addEventListener("change",update);update();form.addEventListener("submit",e=>{e.preventDefault();const f=new FormData(form),key=f.get("topicKey"),sub=key.split("-")[0],kind=f.get("activityType");const s={date:localISODate(new Date()),subject:sub,topicKey:key,activityType:kind,minutes:Number(f.get("minutes")||0),pageStart:Number(f.get("pageStart")||0)||null,pageEnd:Number(f.get("pageEnd")||0)||null,videosDone:Number(f.get("videosDone")||0),total:Number(f.get("total")||0),correct:Number(f.get("correct")||0),notes:f.get("notes")||"",lesson:f.get("lesson")||""};if(kind==="reading"&&(!s.pageStart||!s.pageEnd||s.pageEnd<s.pageStart)){toast("Informe um intervalo de páginas válido.");return;}if(kind==="video"&&!s.videosDone){toast("Informe quantas videoaulas assistiu.");return;}if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}data.sessions.push(s);saveData();renderSchedule();toast("Avanço registrado! Seu progresso foi atualizado.");});});
- document.querySelectorAll("[data-part-add]").forEach(form=>form.addEventListener("submit",e=>{e.preventDefault();const fd=new FormData(form),key=form.dataset.partAdd;data.materialParts=data.materialParts||{};data.materialParts[key]=data.materialParts[key]||[];data.materialParts[key].push({id:"part-"+Date.now(),kind:fd.get("kind"),title:fd.get("title"),total:Number(fd.get("total")||0),done:false});saveData();renderSchedule();toast("Material adicionado ao tópico.");}));
- document.querySelectorAll("[data-part-done]").forEach(c=>c.addEventListener("change",()=>{const key=c.dataset.partDone,id=c.dataset.partId,part=(data.materialParts[key]||[]).find(x=>x.id===id);if(part)part.done=c.checked;saveData();renderSchedule();toast(c.checked?"Material concluído!":"Conclusão desmarcada.");}));
- document.querySelectorAll("[data-part-remove]").forEach(b=>b.addEventListener("click",()=>{const key=b.dataset.partRemove,id=b.dataset.partId;if(!confirm("Remover este material da lista?"))return;data.materialParts[key]=(data.materialParts[key]||[]).filter(x=>x.id!==id);saveData();renderSchedule();}));
- document.querySelectorAll("[data-stage]").forEach(c=>c.addEventListener("change",()=>{const key=c.dataset.stage,id=c.dataset.stageId;data.stages=data.stages||{};data.stages[key]=data.stages[key]||{};data.stages[key][id]=c.checked;saveData();toast(c.checked?"Etapa concluída!":"Etapa desmarcada.");}));
- document.querySelectorAll("[data-finish-topic]").forEach(c=>c.addEventListener("change",()=>{data.checks[c.dataset.finishTopic]=c.checked;if(!c.checked)delete data.checks[c.dataset.finishTopic];saveData();renderSchedule();toast(c.checked?"Conteúdo concluído! Cronograma atualizado.":"Conclusão desmarcada.");}));
+ const ti=document.getElementById("planStartTime");if(ti)ti.addEventListener("change",()=>{data.scheduleStart=ti.value||"08:00";saveData();renderSchedule();});
 }
 function renderSyllabus(){
- let html=headerSection("Checklist do conteúdo programático","Marque cada tópico quando tiver estudado e revisado o conteúdo. O progresso é salvo automaticamente neste navegador.");
+ let html=headerSection("Edital e acompanhamento","O edital é seu mapa de longo prazo. Cada tópico tem um único espaço para materiais, páginas lidas, aulas, questões e revisões.");
  html+='<div class="filters"><button class="filter-btn '+(selectedSubject==="all"?"active":"")+'" data-filter="all">Todas</button>';
  subjects.forEach(s=>{html+='<button class="filter-btn '+(selectedSubject===s.id?"active":"")+'" data-filter="'+s.id+'">'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</button>';});
  html+='</div><div class="stack">';
- subjects.filter(s=>selectedSubject==="all"||selectedSubject===s.id).forEach(s=>{html+='<div class="subject-card"><div class="subject-card-head"><div><h3>'+s.name+'</h3><p>'+s.weight+'</p></div><span class="pill">'+subjectDone(s.id)+'/'+s.topics.length+'</span></div>';
- s.topics.forEach((t,i)=>{const key=s.id+"-"+i,done=!!data.checks[key],mapped=recommendedCoursesForTopic(s.id,t),stages=data.stages[key]||{},parts=(data.materialParts&&data.materialParts[key]||[]),stageCount=Object.values(stages).filter(Boolean).length+parts.filter(p=>p.done).length;html+='<div class="syllabus-topic"><label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+esc(t)+'</span></label><div class="syllabus-topic-meta"><span>'+stageCount+' etapas concluídas</span><button type="button" class="mini-action secondary" data-open-topic="'+key+'">Acompanhar etapas</button></div>';if(mapped.length)html+='<div class="course-map"><b>Curso indicado:</b> '+mapped.map(c=>esc(c.title)+' — '+esc(c.teacher)).join(" · ")+'</div>';html+='</div>';});
- html+='</div>';});html+='</div>';
+ subjects.filter(s=>selectedSubject==="all"||selectedSubject===s.id).forEach(s=>{
+  html+='<div class="subject-card"><div class="subject-card-head"><div><h3>'+s.name+'</h3><p>'+s.weight+'</p></div><span class="pill">'+subjectDone(s.id)+'/'+s.topics.length+' concluídos</span></div>';
+  s.topics.forEach((t,i)=>{
+   const key=topicKey(s.id,i),done=!!data.checks[key],mapped=recommendedCoursesForTopic(s.id,t),parts=(data.materialParts&&data.materialParts[key]||[]);
+   html+='<div class="syllabus-topic"><label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+esc(t)+'</span></label><div class="syllabus-topic-meta"><span>'+parts.length+' materiais vinculados</span><button type="button" class="mini-action secondary" data-open-topic="'+key+'">Abrir acompanhamento</button></div>';
+   if(mapped.length)html+='<div class="course-map"><b>Curso sugerido:</b> '+mapped.map(c=>esc(c.title)+' — '+esc(c.teacher)).join(" · ")+'</div>';
+   html+=topicTrackerHtml({key,title:t})+'</div>';
+  });html+='</div>';
+ });html+='</div>';
  document.getElementById("viewRoot").innerHTML=html;
  document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{selectedSubject=b.dataset.filter;renderSyllabus();}));
-  document.querySelectorAll("[data-open-topic]").forEach(b=>b.onclick=()=>{const key=b.dataset.openTopic;currentView="schedule";render();setTimeout(()=>{const target=document.querySelector('[data-topic-log="'+key+'"]');if(target){target.closest("details").open=true;target.closest("details").scrollIntoView({behavior:"smooth",block:"center"});}},80);});
+ document.querySelectorAll("[data-open-topic]").forEach(b=>b.addEventListener("click",()=>{const detail=document.querySelector('[data-topic-tracker="'+b.dataset.openTopic+'"]');if(detail){detail.open=true;detail.scrollIntoView({behavior:"smooth",block:"center"});}}));
  document.querySelectorAll("[data-check]").forEach(c=>c.addEventListener("change",()=>{
-  const key=c.dataset.check,today=localISODate(new Date());
-  data.checks[key]=c.checked;data.dayStatus[today]=data.dayStatus[today]||{};
+  const key=c.dataset.check,today=localISODate(new Date());data.checks[key]=c.checked;data.dayStatus[today]=data.dayStatus[today]||{};
   const isTodaysTask=buildDynamicPlan().todayTasks.some(x=>x.task.kind==="topic"&&x.task.key===key);
-  if(c.checked&&isTodaysTask)data.dayStatus[today][key]="done";
-  else if(!c.checked&&data.dayStatus[today][key]==="done")delete data.dayStatus[today][key];
+  if(c.checked&&isTodaysTask)data.dayStatus[today][key]="done";else if(!c.checked&&data.dayStatus[today][key]==="done")delete data.dayStatus[today][key];
   saveData();renderSyllabus();
  }));
+ bindTopicTrackers();
+}
+function bindTopicTrackers(){
+ document.querySelectorAll("[data-part-add]").forEach(form=>form.addEventListener("submit",e=>{
+  e.preventDefault();const fd=new FormData(form),key=form.dataset.partAdd,total=Number(fd.get("total")||0);
+  data.materialParts=data.materialParts||{};data.materialParts[key]=data.materialParts[key]||[];
+  data.materialParts[key].push({id:"mat-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),kind:fd.get("kind"),title:fd.get("title").trim(),total});
+  saveData();renderSyllabus();toast("Material adicionado ao tópico.");
+ }));
+ document.querySelectorAll("[data-part-remove]").forEach(b=>b.addEventListener("click",()=>{
+  const key=b.dataset.partRemove,id=b.dataset.partId;if(!confirm("Remover este material? Os registros de estudo anteriores serão preservados no histórico."))return;
+  data.materialParts[key]=(data.materialParts[key]||[]).filter(x=>x.id!==id);saveData();renderSyllabus();
+ }));
+ document.querySelectorAll("[data-topic-log]").forEach(form=>{
+  const type=form.elements.activityType;
+  const updateFields=()=>{
+   const kind=type.value;
+   form.querySelectorAll(".activity-reading").forEach(x=>x.hidden=kind!=="reading");
+   form.querySelectorAll(".activity-video").forEach(x=>x.hidden=kind!=="video");
+   form.querySelectorAll(".activity-questions").forEach(x=>x.hidden=kind!=="questions");
+   form.querySelectorAll(".activity-material").forEach(x=>x.hidden=kind!=="reading"&&kind!=="video");
+  };
+  type.addEventListener("change",updateFields);updateFields();
+  form.addEventListener("submit",e=>{
+   e.preventDefault();const fd=new FormData(form),key=fd.get("topicKey"),kind=fd.get("activityType"),part=(data.materialParts[key]||[]).find(x=>x.id===fd.get("materialId"));
+   const s={date:localISODate(new Date()),subject:key.split("-")[0],topicKey:key,activityType:kind,materialId:part?part.id:"",minutes:Number(fd.get("minutes")||0),pageStart:null,pageEnd:null,videosDone:0,total:Number(fd.get("total")||0),correct:Number(fd.get("correct")||0),notes:fd.get("notes")||"",lesson:fd.get("lesson")||""};
+   if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}
+   if(kind==="reading"){
+    if(!part||part.kind!=="pdf"){toast("Selecione um PDF cadastrado para registrar as páginas.");return;}
+    s.pageStart=Number(fd.get("pageStart")||0);s.pageEnd=Number(fd.get("pageEnd")||0);
+    if(!s.pageStart||!s.pageEnd||s.pageEnd<s.pageStart){toast("Informe um intervalo de páginas válido.");return;}
+    if(part.total&&s.pageEnd>part.total){toast("A página final ultrapassa o total cadastrado para este PDF.");return;}
+   }
+   if(kind==="video"){
+    if(!part||part.kind!=="video"){toast("Selecione um conjunto de videoaulas cadastrado.");return;}
+    s.videosDone=Number(fd.get("videosDone")||0);const already=materialProgress(key,part).count;
+    if(!s.videosDone){toast("Informe quantas videoaulas concluiu nesta sessão.");return;}
+    if(part.total&&already+s.videosDone>part.total){toast("A quantidade ultrapassa o total de aulas deste material.");return;}
+   }
+   data.sessions.push(s);saveData();renderSyllabus();toast("Avanço registrado. O histórico e o progresso foram atualizados.");
+  });
+ });
+ document.querySelectorAll("[data-stage]").forEach(c=>c.addEventListener("change",()=>{const key=c.dataset.stage,id=c.dataset.stageId;data.stages=data.stages||{};data.stages[key]=data.stages[key]||{};data.stages[key][id]=c.checked;saveData();}));
+ document.querySelectorAll("[data-finish-topic]").forEach(c=>c.addEventListener("change",()=>{data.checks[c.dataset.finishTopic]=c.checked;if(!c.checked)delete data.checks[c.dataset.finishTopic];saveData();renderSyllabus();toast(c.checked?"Tópico concluído e retirado do cronograma.":"Conclusão desmarcada.");}));
 }
 function renderCourses(){
  let html=headerSection("Cursos selecionados","Relação de materiais já identificados no Estratégia. Use os índices para localizar as aulas; confira o PDF da aula antes de registrar páginas ou links específicos.");
@@ -310,20 +413,18 @@ function renderCourses(){
  document.querySelectorAll("[data-course-filter]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-course-filter]").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll("[data-course]").forEach(card=>card.style.display=(b.dataset.courseFilter==="all"||card.dataset.course===b.dataset.courseFilter)?"block":"none");}));
 }
 function renderDiary(){
- const today=localISODate(new Date());
- let html=headerSection("Registrar uma sessão","Associe o registro a um tópico do edital para atualizar automaticamente o checklist e o cronograma.");
- html+='<div class="card"><form id="sessionForm" class="form-grid"><div class="field"><label for="date">Data</label><input id="date" name="date" type="date" value="'+today+'" required></div><div class="field"><label for="subject">Disciplina</label><select id="subject" name="subject" required><option value="">Selecione</option>'+subjects.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join("")+'<option value="rev">Revisão semanal</option></select></div><div class="field"><label for="topicKey">Tópico do edital (opcional)</label><select id="topicKey" name="topicKey"><option value="">Não vincular a um tópico</option>'+subjects.map(s=>'<optgroup label="'+s.name+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label for="course">Curso / professor</label><input id="course" name="course" placeholder="Ex.: Biblioteconomia para IFG — Wesley Leite"></div><div class="field"><label for="lesson">Aula / capítulo / páginas</label><input id="lesson" name="lesson" placeholder="Ex.: Aula 05 · PDF, páginas 12–28"></div><div class="field"><label for="minutes">Tempo estudado (minutos)</label><input id="minutes" name="minutes" type="number" min="1" max="600" value="90" required></div><div class="field"><label for="pageStart">Leitura — página inicial</label><input id="pageStart" name="pageStart" type="number" min="1" placeholder="Ex.: 1"></div><div class="field"><label for="pageEnd">Leitura — página final</label><input id="pageEnd" name="pageEnd" type="number" min="1" placeholder="Ex.: 18"></div><div class="field"><label for="pageTotal">Total de páginas do material (opcional)</label><input id="pageTotal" name="pageTotal" type="number" min="1" placeholder="Ex.: 35"></div><div class="field"><label for="videosDone">Videoaulas assistidas</label><input id="videosDone" name="videosDone" type="number" min="0" value="0"></div><div class="field"><label for="videosTotal">Total de videoaulas (opcional)</label><input id="videosTotal" name="videosTotal" type="number" min="0" placeholder="Ex.: 4"></div><div class="field"><label for="total">Questões feitas</label><input id="total" name="total" type="number" min="0" value="0"></div><div class="field"><label for="correct">Acertos</label><input id="correct" name="correct" type="number" min="0" value="0"></div><div class="field"><label for="source">Link do material (opcional)</label><input id="source" name="source" type="url" placeholder="https://..."></div><div class="field full"><label class="finish-topic"><input type="checkbox" name="completeTopic" value="yes"> <span><strong>Concluí este conteúdo</strong><small>Marque somente quando considerar que terminou o estudo deste tópico.</small></span></label></div><div class="field full"><label for="notes">Anotações / erros / pontos para revisar (opcional)</label><textarea id="notes" name="notes" placeholder="Registre dúvidas, páginas importantes, questões erradas e o que precisa ser retomado."></textarea></div><div class="field full"><button class="primary" type="submit">Salvar registro de estudo</button></div></form></div>';
- html+=headerSection("Histórico de sessões","Seus registros mais recentes aparecem primeiro.");
- if(!data.sessions.length){html+='<div class="empty">Ainda não há sessões registradas. Ao salvar a primeira, seu histórico e os indicadores da página inicial serão atualizados.</div>';}
- else{html+='<div class="records">'+data.sessions.slice().reverse().map((s,idx)=>{const realIndex=data.sessions.length-1-idx,sub=subjects.find(x=>x.id===s.subject),linked=s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):"";return '<article class="record"><div><strong>'+esc(s.date)+' · '+esc(sub?sub.name:"Revisão")+'</strong><p>'+esc(s.course||"Curso não informado")+(s.lesson?" · "+esc(s.lesson):"")+' · '+s.minutes+' min'+(s.pageStart&&s.pageEnd?' · páginas '+s.pageStart+'–'+s.pageEnd+(s.pageTotal?' de '+s.pageTotal:''):'')+(s.videosDone?' · '+s.videosDone+' videoaulas'+(s.videosTotal?' de '+s.videosTotal:''):'')+' · '+(s.total||0)+' questões · '+(s.correct||0)+' acertos'+(s.completeTopic?' · conteúdo concluído':' · em andamento')+'</p>'+(linked?'<p><b>Tópico:</b> '+esc(linked)+'</p>':"")+(s.notes?'<p>'+esc(s.notes)+'</p>':"")+(s.source?'<p><a href="'+esc(s.source)+'" target="_blank" rel="noopener">Abrir material</a></p>':"")+'</div><div class="record-actions"><button data-delete="'+realIndex+'">Excluir</button></div></article>';}).join("")+'</div>';}
+ const sessions=data.sessions.slice().reverse(),totalMin=data.sessions.reduce((n,s)=>n+(Number(s.minutes)||0),0);
+ const pages=subjects.reduce((n,sub)=>n+sub.topics.reduce((a,t,i)=>a+topicActivityTotals(topicKey(sub.id,i)).pages,0),0);
+ let html=studyTabsHtml()+headerSection("Diário de estudos","Histórico do que você realmente estudou. Os registros vêm do acompanhamento do Edital ou do timer.");
+ html+='<div class="grid metrics"><div class="card"><div class="metric-label">SESSÕES</div><div class="metric-value">'+data.sessions.length+'</div></div><div class="card"><div class="metric-label">TEMPO LÍQUIDO</div><div class="metric-value">'+(totalMin/60).toFixed(1).replace(".",",")+'h</div></div><div class="card"><div class="metric-label">PÁGINAS LIDAS</div><div class="metric-value">'+pages+'</div></div><div class="card"><div class="metric-label">QUESTÕES</div><div class="metric-value">'+totalQuestions()+'</div></div></div>';
+ html+=sessions.length?'<div class="records">'+sessions.map((s,idx)=>{const realIndex=data.sessions.length-1-idx,sub=subjects.find(x=>x.id===s.subject),linked=s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):"";return '<article class="record"><div><strong>'+esc(s.date)+' · '+esc(sub?sub.name:"Estudo")+'</strong><p>'+esc(linked||s.lesson||"Sessão de estudo")+' · '+(s.minutes||0)+' min'+(s.pageStart&&s.pageEnd?' · páginas '+s.pageStart+'–'+s.pageEnd:'')+(s.videosDone?' · '+s.videosDone+' videoaula(s)':'')+(s.total?' · '+s.correct+'/'+s.total+' questões':'')+'</p>'+(s.course?'<p>'+esc(s.course)+'</p>':'')+(s.notes?'<p>'+esc(s.notes)+'</p>':'')+'</div><div class="record-actions"><button data-delete="'+realIndex+'">Excluir</button></div></article>';}).join("")+'</div>':'<div class="empty">Seu histórico aparecerá aqui assim que você registrar uma sessão pelo Edital ou pelo timer.</div>';
  document.getElementById("viewRoot").innerHTML=html;
- document.getElementById("sessionForm").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);const s=Object.fromEntries(f.entries());s.minutes=Number(s.minutes);s.total=Number(s.total||0);s.correct=Number(s.correct||0);s.pageStart=s.pageStart?Number(s.pageStart):null;s.pageEnd=s.pageEnd?Number(s.pageEnd):null;s.pageTotal=s.pageTotal?Number(s.pageTotal):null;s.videosDone=Number(s.videosDone||0);s.videosTotal=s.videosTotal?Number(s.videosTotal):null;s.completeTopic=s.completeTopic==="yes";if(s.pageStart&&s.pageEnd&&s.pageEnd<s.pageStart){toast("A página final não pode ser menor que a inicial.");return;}if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}if(s.topicKey&&s.completeTopic){data.checks[s.topicKey]=true;}data.sessions.push(s);saveData();renderDiary();toast(s.completeTopic?"Registro salvo e conteúdo concluído!":"Registro de estudo salvo.");});
- document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>{if(confirm("Excluir este registro? Isso não desmarca automaticamente o tópico, para preservar seu checklist.")){data.sessions.splice(Number(b.dataset.delete),1);saveData();renderDiary();}}));
+ document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>{if(confirm("Excluir este registro do histórico? O progresso do tópico será recalculado a partir dos registros restantes.")){data.sessions.splice(Number(b.dataset.delete),1);saveData();renderDiary();}}));
 }
 
 let calendarCursor=new Date();let calendarMode="month";
 function renderNotebook(){
- let html=headerSection("Caderno de estudos","Resumos e anotações ligados aos tópicos do edital; ficam guardados mesmo após a conclusão do conteúdo.");
+ let html=studyTabsHtml()+headerSection("Caderno de estudos","Resumos e anotações ligados aos tópicos do edital; ficam guardados mesmo após a conclusão do conteúdo.");
  html+='<div class="card"><form id="noteForm" class="form-grid"><div class="field"><label>Conteúdo do edital</label><select name="topicKey" required><option value="">Selecione</option>'+subjects.map(s=>'<optgroup label="'+esc(s.name)+'">'+s.topics.map((t,i)=>'<option value="'+topicKey(s.id,i)+'">'+esc(t)+'</option>').join("")+'</optgroup>').join("")+'</select></div><div class="field"><label>Título</label><input name="title" placeholder="Ex.: Resumo da aula 02"></div><div class="field full"><label>Resumo / anotações</label><textarea name="body" rows="8" required placeholder="Escreva seu resumo, dúvidas e pontos para revisar..."></textarea></div><div class="field full"><button class="primary" type="submit">Salvar no caderno</button></div></form></div>';
  html+=headerSection("Anotações salvas","Seu caderno não depende do cronograma ativo.");
  html+='<div class="notebook-list">'+(data.notes.length?data.notes.slice().reverse().map(n=>'<article class="note-card"><h3>'+esc(n.title||"Anotação")+'</h3><div class="course-meta">'+esc(n.date)+' · '+esc(topicLabel(n.topicKey.split("-")[0],Number(n.topicKey.split("-")[1])))+'</div><p>'+esc(n.body)+'</p></article>').join(""):'<div class="empty">Nenhuma anotação ainda.</div>')+'</div>';
@@ -336,7 +437,7 @@ function calendarDay(date,month){
 }
 function renderCalendar(){
  const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth(),first=new Date(y,m,1),offset=first.getDay();
- let html=headerSection("Calendário de estudos","Compare os assuntos previstos com as sessões realmente registradas. O histórico real não muda quando o cronograma é reorganizado.");
+ let html=planningTabsHtml()+headerSection("Calendário de estudos","Compare os assuntos previstos com as sessões realmente registradas. O histórico real não muda quando o cronograma é reorganizado.");
  html+='<div class="calendar-toolbar"><div><button id="calPrev">‹</button> <button id="calNext">›</button> <button id="calToday">Hoje</button></div><h2>'+calendarCursor.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})+'</h2><div><button data-cal-mode="month">Mês</button> <button data-cal-mode="week">Semana</button></div></div><div class="calendar-legend"><span>🟨 Planejado</span><span>🟩 Estudado</span></div>';
  if(calendarMode==="month"){
   const cells=[],gridStart=new Date(y,m,1-offset),totalDays=new Date(y,m+1,0).getDate(),cellCount=Math.ceil((offset+totalDays)/7)*7;for(let i=0;i<cellCount;i++){const d=new Date(gridStart);d.setDate(gridStart.getDate()+i);cells.push(d);}
@@ -358,7 +459,7 @@ function renderCalendar(){
 
 function openPdfDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open("ifg-study-files",1);r.onupgradeneeded=()=>r.result.createObjectStore("pdfs",{keyPath:"id"});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 function renderCourses(){
- let html=headerSection("Cursos, aulas e PDFs","Cursos selecionados e materiais anexados. Os PDFs ficam neste navegador, não no repositório público.");
+ let html=studyTabsHtml()+headerSection("Cursos, aulas e PDFs","Cursos selecionados e materiais anexados. Os PDFs ficam neste navegador, não no repositório público.");
  html+='<div class="filters"><button class="filter-btn active" data-course-filter="all">Todos</button>'+subjects.map(s=>'<button class="filter-btn" data-course-filter="'+s.id+'">'+s.name+'</button>').join("")+'</div><div class="stack">';
  courses.forEach((c,i)=>{const files=data.pdfs.filter(p=>p.courseTitle===c.title);html+='<article class="course-card" data-course="'+c.subject+'"><h3>'+esc(c.title)+'</h3><div class="course-meta">'+esc(c.teacher)+' · '+c.type+'</div><details><summary>Índice ('+c.chapters.length+')</summary><ul>'+c.chapters.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></details><div class="pdf-panel"><b>PDFs deste curso</b><input type="file" accept=".pdf,application/pdf" data-pdf-upload="'+i+'"><div class="pdf-list">'+(files.length?files.map(p=>'<div class="pdf-item"><span>'+esc(p.name)+'<br><small>'+esc(p.module||"Aula não informada")+'</small></span><span><button data-pdf-open="'+p.id+'">Abrir</button> <button data-pdf-remove="'+p.id+'">Excluir</button></span></div>').join(""):'<small>Nenhum PDF anexado.</small>')+'</div></div></article>';});
  html+='</div><p class="footnote">Os arquivos ficam no armazenamento deste navegador/dispositivo. O backup JSON preserva os vínculos, mas não contém os PDFs; mantenha os originais guardados.</p>';
@@ -376,25 +477,27 @@ function recommendedCoursesForTopic(sid,topic){
 
 
 function reviewScheduleItems(){const today=localISODate(new Date()),items=[];subjects.forEach(sub=>sub.topics.forEach((title,i)=>{const key=topicKey(sub.id,i),rows=data.sessions.filter(s=>s.topicKey===key).sort((a,b)=>a.date.localeCompare(b.date));if(!rows.length)return;[1,7,30].forEach(days=>{const d=parseISODate(rows[0].date);d.setDate(d.getDate()+days);const date=localISODate(d),id=key+"-"+days;if(!data.reviewChecks[id])items.push({id,title,subject:sub.name,days,date,overdue:date<today});});}));return items.sort((a,b)=>a.date.localeCompare(b.date));}
-function renderReviews(){const items=reviewScheduleItems(),today=localISODate(new Date());let h=headerSection("Revisões programadas","Ciclos sugeridos em 1, 7 e 30 dias após o primeiro registro de estudo de cada tópico.");h+='<div class="grid metrics"><div class="card"><div class="metric-label">PENDENTES</div><div class="metric-value">'+items.filter(x=>x.date<=today).length+'</div></div><div class="card"><div class="metric-label">ATRASADAS</div><div class="metric-value">'+items.filter(x=>x.overdue).length+'</div></div><div class="card"><div class="metric-label">FUTURAS</div><div class="metric-value">'+items.filter(x=>x.date>today).length+'</div></div><div class="card"><div class="metric-label">CICLOS</div><div class="metric-value">1 · 7 · 30</div></div></div><div class="records">'+(items.length?items.map(x=>'<article class="record"><div><strong>'+esc(x.title)+'</strong><p>'+esc(x.subject)+' · revisão de '+x.days+' dia(s) · '+x.date.split("-").reverse().join("/")+(x.overdue?' · atrasada':x.date===today?' · hoje':' · programada')+'</p></div><div class="record-actions"><button data-review-done="'+x.id+'">Marcar revisada</button></div></article>').join(""):'<div class="empty">As revisões aparecerão conforme você registrar seus estudos.</div>')+'</div>';document.getElementById("viewRoot").innerHTML=h;document.querySelectorAll("[data-review-done]").forEach(b=>b.onclick=()=>{data.reviewChecks=data.reviewChecks||{};data.reviewChecks[b.dataset.reviewDone]=true;saveData();renderReviews();toast("Revisão marcada.");});}
-function renderPerformance(){const stats=subjects.map(s=>{const rows=data.sessions.filter(x=>x.subject===s.id);const n=k=>rows.reduce((a,x)=>a+(Number(x[k])||0),0);const pages=rows.reduce((a,x)=>a+(x.pageStart&&x.pageEnd?Math.max(0,x.pageEnd-x.pageStart+1):Number(x.pagesRead)||0),0),q=n("total"),correct=n("correct");return {name:s.name,minutes:n("minutes"),pages,videos:n("videosDone"),q,correct,accuracy:pct(correct,q)};});const q=totalQuestions(),correct=correctQuestions(),minutes=totalHours()*60;let h=headerSection("Desempenho","Acompanhe horas líquidas, páginas, videoaulas e aproveitamento em questões.");h+='<div class="grid metrics"><div class="card"><div class="metric-label">TEMPO LÍQUIDO</div><div class="metric-value">'+(minutes/60).toFixed(1)+'h</div></div><div class="card"><div class="metric-label">PÁGINAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.pages,0)+'</div></div><div class="card"><div class="metric-label">VIDEOAULAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.videos,0)+'</div></div><div class="card"><div class="metric-label">APROVEITAMENTO</div><div class="metric-value">'+pct(correct,q)+'%</div><div class="metric-note">'+correct+' de '+q+' questões</div></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Disciplina</th><th>Horas</th><th>Páginas</th><th>Vídeos</th><th>Questões</th><th>Acertos</th><th>Aproveitamento</th></tr></thead><tbody>'+stats.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.minutes/60).toFixed(1)+'h</td><td>'+x.pages+'</td><td>'+x.videos+'</td><td>'+x.q+'</td><td>'+x.correct+'</td><td>'+x.accuracy+'%</td></tr>').join("")+'</tbody></table></div>';const dates=[...new Set(data.sessions.map(s=>s.date))].sort().reverse();h+=headerSection("Histórico por dia","Constância e volume de estudo.");h+='<div class="records">'+(dates.length?dates.map(d=>{const rows=data.sessions.filter(s=>s.date===d),m=rows.reduce((a,x)=>a+(Number(x.minutes)||0),0);return '<article class="record"><div><strong>'+d.split("-").reverse().join("/")+'</strong><p>'+rows.length+' sessão(ões) · '+m+' min líquidos · '+rows.reduce((a,x)=>a+(Number(x.total)||0),0)+' questões</p></div></article>';}).join(""):'<div class="empty">Seus indicadores aparecerão depois dos primeiros registros.</div>')+'</div>';document.getElementById("viewRoot").innerHTML=h;}
+function renderReviews(){const items=reviewScheduleItems(),today=localISODate(new Date());let h=studyTabsHtml()+headerSection("Revisões programadas","Ciclos sugeridos em 1, 7 e 30 dias após o primeiro registro de estudo de cada tópico.");h+='<div class="grid metrics"><div class="card"><div class="metric-label">PENDENTES</div><div class="metric-value">'+items.filter(x=>x.date<=today).length+'</div></div><div class="card"><div class="metric-label">ATRASADAS</div><div class="metric-value">'+items.filter(x=>x.overdue).length+'</div></div><div class="card"><div class="metric-label">FUTURAS</div><div class="metric-value">'+items.filter(x=>x.date>today).length+'</div></div><div class="card"><div class="metric-label">CICLOS</div><div class="metric-value">1 · 7 · 30</div></div></div><div class="records">'+(items.length?items.map(x=>'<article class="record"><div><strong>'+esc(x.title)+'</strong><p>'+esc(x.subject)+' · revisão de '+x.days+' dia(s) · '+x.date.split("-").reverse().join("/")+(x.overdue?' · atrasada':x.date===today?' · hoje':' · programada')+'</p></div><div class="record-actions"><button data-review-done="'+x.id+'">Marcar revisada</button></div></article>').join(""):'<div class="empty">As revisões aparecerão conforme você registrar seus estudos.</div>')+'</div>';document.getElementById("viewRoot").innerHTML=h;document.querySelectorAll("[data-review-done]").forEach(b=>b.onclick=()=>{data.reviewChecks=data.reviewChecks||{};data.reviewChecks[b.dataset.reviewDone]=true;saveData();renderReviews();toast("Revisão marcada.");});}
+function renderPerformance(){const stats=subjects.map(s=>{const rows=data.sessions.filter(x=>x.subject===s.id);const n=k=>rows.reduce((a,x)=>a+(Number(x[k])||0),0);const pages=rows.reduce((a,x)=>a+(x.pageStart&&x.pageEnd?Math.max(0,x.pageEnd-x.pageStart+1):Number(x.pagesRead)||0),0),q=n("total"),correct=n("correct");return {name:s.name,minutes:n("minutes"),pages,videos:n("videosDone"),q,correct,accuracy:pct(correct,q)};});const q=totalQuestions(),correct=correctQuestions(),minutes=totalHours()*60;let h=studyTabsHtml()+headerSection("Desempenho","Acompanhe horas líquidas, páginas, videoaulas e aproveitamento em questões.");h+='<div class="grid metrics"><div class="card"><div class="metric-label">TEMPO LÍQUIDO</div><div class="metric-value">'+(minutes/60).toFixed(1)+'h</div></div><div class="card"><div class="metric-label">PÁGINAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.pages,0)+'</div></div><div class="card"><div class="metric-label">VIDEOAULAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.videos,0)+'</div></div><div class="card"><div class="metric-label">APROVEITAMENTO</div><div class="metric-value">'+pct(correct,q)+'%</div><div class="metric-note">'+correct+' de '+q+' questões</div></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Disciplina</th><th>Horas</th><th>Páginas</th><th>Vídeos</th><th>Questões</th><th>Acertos</th><th>Aproveitamento</th></tr></thead><tbody>'+stats.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.minutes/60).toFixed(1)+'h</td><td>'+x.pages+'</td><td>'+x.videos+'</td><td>'+x.q+'</td><td>'+x.correct+'</td><td>'+x.accuracy+'%</td></tr>').join("")+'</tbody></table></div>';const dates=[...new Set(data.sessions.map(s=>s.date))].sort().reverse();h+=headerSection("Histórico por dia","Constância e volume de estudo.");h+='<div class="records">'+(dates.length?dates.map(d=>{const rows=data.sessions.filter(s=>s.date===d),m=rows.reduce((a,x)=>a+(Number(x.minutes)||0),0);return '<article class="record"><div><strong>'+d.split("-").reverse().join("/")+'</strong><p>'+rows.length+' sessão(ões) · '+m+' min líquidos · '+rows.reduce((a,x)=>a+(Number(x.total)||0),0)+' questões</p></div></article>';}).join(""):'<div class="empty">Seus indicadores aparecerão depois dos primeiros registros.</div>')+'</div>';document.getElementById("viewRoot").innerHTML=h;}
 
 function render(){
- const root=document.getElementById("viewRoot");
  if(currentView==="overview")renderOverview();
- if(currentView==="schedule")renderSchedule();
+ if(currentView==="planning")renderPlanning();
  if(currentView==="syllabus")renderSyllabus();
- if(currentView==="courses")renderCourses();
- if(currentView==="notebook")renderNotebook();
- if(currentView==="calendar")renderCalendar();
- if(currentView==="diary")renderDiary();
- if(currentView==="timer")renderTimer();
- if(currentView==="performance")renderPerformance();
- if(currentView==="reviews")renderReviews();
+ if(currentView==="my-study")renderMyStudy();
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===currentView));
- window.scrollTo({top:0,behavior:"smooth"});
+ timerDisplay();window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{currentView=b.dataset.view;render();}));
+document.addEventListener("click",e=>{
+ const topic=e.target.closest("[data-open-topic]");
+ if(topic&&currentView==="planning"){
+  const key=topic.dataset.openTopic;selectedSubject=key.split("-")[0];currentView="syllabus";render();
+  setTimeout(()=>{const d=document.querySelector('[data-topic-tracker="'+key+'"]');if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"center"});}},80);return;
+ }
+ const p=e.target.closest("[data-planning-tab]");if(p){planningTab=p.dataset.planningTab;renderPlanning();return;}
+ const s=e.target.closest("[data-study-tab]");if(s){studyTab=s.dataset.studyTab;renderMyStudy();return;}
+});
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-day-action]");if(!b)return;
  const date=b.dataset.dayDate,id=b.dataset.dayId,action=b.dataset.dayAction;
