@@ -72,3 +72,12 @@
 .tracker-history p{font-size:10px;color:var(--muted);margin:5px 0}
 .topic-tracker .finish-topic{margin-top:10px}
 @media(max-width:650px){.topic-tracker{margin-left:0}.activity-grid{grid-template-columns:1fr}.activity-grid .field.full{grid-column:auto}}
+
+/* Cadastro único do material e registro diário de avanço */
+.material-config{padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
+.material-config>strong,.activity-form>strong,.tracker-history>strong{display:block;font-size:11px;margin-bottom:9px;color:var(--ink)}
+.activity-form{padding-top:12px}
+.activity-form>strong{color:var(--accent)}
+.material-config .activity-grid{align-items:end}
+.material-config .mini-action{padding:8px 12px}
+.tracker-summary{background:#f5f8f8;border-radius:8px;padding:10px;margin:10px 0}
