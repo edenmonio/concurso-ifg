@@ -620,7 +620,7 @@ function timerPipStatus(){
  return progress>.82?"Quase na hora de voltar ao foco":"Paz. Aproveita a pausa.";
 }
 function timerDisplay(){
- const clock=timerFormat(studyTimer.remaining),c=document.getElementById("timerClock"),p=document.getElementById("timerProgress"),s=document.getElementById("timerStatus"),globalClock=document.getElementById("globalTimerClock"),globalLabel=document.getElementById("globalTimerLabel"),toggle=document.getElementById("globalTimerToggle");
+ const clock=timerFormat(studyTimer.remaining),c=document.getElementById("timerClock"),p=document.getElementById("timerProgress"),s=document.getElementById("timerStatus"),globalClock=document.getElementById("globalTimerClock");
  if(c)c.textContent=clock;
  if(p)p.style.width=(100*(1-studyTimer.remaining/(studyTimer.minutes*60)))+"%";
  if(s){
@@ -629,8 +629,6 @@ function timerDisplay(){
   else if(s.textContent==="Em andamento · foco total"||s.textContent==="Em andamento · pausa")s.textContent="Pausado · tempo preservado";
  }
  if(globalClock)globalClock.textContent=clock;
- if(globalLabel)globalLabel.textContent=studyTimer.running?"Em andamento":studyTimer.mode==="study"?"Foco de estudo":studyTimer.mode==="short"?"Pausa curta":"Pausa longa";
- if(toggle)toggle.textContent=studyTimer.running?"Pausar":"Iniciar";
  document.querySelectorAll("[data-timer-preset]").forEach(b=>b.classList.toggle("active",b.dataset.timerPreset===studyTimer.mode));
  const mode=document.getElementById("timerMode"),mins=document.getElementById("timerMinutes");
  if(mode)mode.value=studyTimer.mode;
@@ -679,9 +677,12 @@ function timerReset(){
  studyTimer.remaining=studyTimer.minutes*60;timerDisplay();
 }
 function bindGlobalTimer(){
- const toggle=document.getElementById("globalTimerToggle"),open=document.getElementById("globalTimerOpen");
- if(toggle)toggle.addEventListener("click",()=>studyTimer.running?timerPause():timerStart());
- if(open)open.addEventListener("click",openTimerPip);
+ const open=document.getElementById("globalTimerOpen");
+ if(open)open.addEventListener("click",()=>{
+  currentView="planning";
+  planningTab="timer";
+  render();
+ });
  timerDisplay();
 }
 function timerRecordStudy(){
