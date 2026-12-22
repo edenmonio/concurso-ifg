@@ -414,7 +414,13 @@ function bindTopicTrackers(){
     if(!s.videosDone){toast("Informe quantas videoaulas concluiu nesta sessão.");return;}
     if(part.total&&already+s.videosDone>part.total){toast("A quantidade ultrapassa o total de aulas deste material.");return;}
    }
-   data.sessions.push(s);saveData();renderSyllabus();toast("Avanço registrado. O histórico e o progresso foram atualizados.");
+   data.sessions.push(s);
+   if(kind==="review"){
+    data.reviewChecks=data.reviewChecks||{};
+    const firstDate=data.sessions.filter(row=>row.topicKey===key).map(row=>row.date).sort()[0];
+    [1,7,30].forEach(days=>{const due=parseISODate(firstDate);due.setDate(due.getDate()+days);if(localISODate(due)<=s.date)data.reviewChecks[key+"-"+days]=true;});
+   }
+   saveData();renderSyllabus();toast("Avanço registrado. O histórico e o progresso foram atualizados.");
   });
  });
  document.querySelectorAll("[data-mastery]").forEach(s=>s.addEventListener("change",()=>{data.mastery=data.mastery||{};if(s.value)data.mastery[s.dataset.mastery]=s.value;else delete data.mastery[s.dataset.mastery];saveData();toast("Autoavaliação atualizada.");}));
