@@ -411,3 +411,54 @@ body{
   font-size:13px;
   font-weight:600;
 }
+
+
+/* Edital: leitura mais limpa e acompanhamento em blocos */
+#viewRoot .filters{gap:7px;margin:0 0 18px}
+#viewRoot .filter-btn{font-size:12px;padding:8px 13px;color:#53677c;border-color:#dce5ef}
+#viewRoot .filter-btn.active{background:#285a96;color:#fff;border-color:#285a96}
+#viewRoot .subject-card{padding:18px 20px;border-color:#dfe7f0;box-shadow:0 4px 16px rgba(28,57,88,.035)}
+#viewRoot .subject-card-head{padding-bottom:12px;border-bottom:1px solid #e9eef4;margin-bottom:4px}
+#viewRoot .subject-card-head h3{font-size:16px;line-height:1.35;color:#203c5b}
+#viewRoot .subject-card-head p{font-size:12px;color:#77899b;margin-top:4px}
+#viewRoot .subject-card-head .pill{background:#edf3fa;color:#315d8e;font-size:11px;padding:5px 9px}
+#viewRoot .syllabus-topic{padding:9px 0 11px;border-top:1px solid #edf1f5}
+#viewRoot .syllabus-topic .topic-check{padding:3px 0 5px;gap:10px}
+#viewRoot .syllabus-topic .topic-check span{font-size:14px;line-height:1.45;color:#30465d}
+#viewRoot .syllabus-topic .topic-check input{width:16px;height:16px;flex:0 0 16px;margin-top:3px;accent-color:#285a96}
+#viewRoot .syllabus-topic-meta{margin:1px 0 5px 26px;justify-content:flex-start;gap:12px;font-size:11px}
+#viewRoot .topic-status{font-size:11px;font-weight:650;color:#60758c}
+#viewRoot .syllabus-topic-meta .mini-action{font-size:11px;padding:5px 10px;border-radius:7px}
+#viewRoot .syllabus-topic-meta .mini-action.secondary{background:#f0f5fb;border:1px solid #dbe6f2;color:#315d8e}
+#viewRoot .course-map{margin:6px 0 8px 26px;padding:8px 10px;background:#f5f8fc;border-left:2px solid #8ba9cc;border-radius:0 7px 7px 0;color:#536a82;font-size:11px;line-height:1.5}
+#viewRoot .course-map b{color:#31577f;font-size:11px}
+#viewRoot .topic-tracker{margin:7px 0 0 26px;border:1px solid #dce6f1;border-radius:9px;background:#fbfcfe;overflow:hidden}
+#viewRoot .topic-tracker>summary{list-style:none;cursor:pointer;padding:10px 12px;color:#315d8e;font-size:12px;font-weight:700}
+#viewRoot .topic-tracker>summary::-webkit-details-marker{display:none}
+#viewRoot .topic-tracker>summary:before{content:"＋";display:inline-grid;place-items:center;width:18px;height:18px;margin-right:8px;border-radius:5px;background:#e8eff8;color:#315d8e;font-size:12px}
+#viewRoot .topic-tracker[open]>summary:before{content:"−"}
+#viewRoot .topic-tracker[open]>summary{background:#f0f5fb;border-bottom:1px solid #dce6f1}
+#viewRoot .topic-tracker .parts-panel,#viewRoot .topic-tracker .tracker-summary,#viewRoot .topic-tracker .activity-form,#viewRoot .topic-tracker .tracker-history,#viewRoot .topic-tracker .mastery-panel{margin-left:12px;margin-right:12px}
+#viewRoot .topic-tracker .parts-panel{padding:13px 0}
+#viewRoot .topic-tracker .parts-panel>strong,#viewRoot .topic-tracker .activity-form>strong,#viewRoot .topic-tracker .tracker-history>strong{font-size:12px;color:#304e70}
+#viewRoot .topic-tracker .tracker-summary{display:flex;flex-wrap:wrap;gap:7px 14px;padding:10px;background:#f1f5fa;border-radius:8px;color:#64778b;font-size:11px}
+#viewRoot .topic-tracker .tracker-summary b{color:#294d75}
+#viewRoot .topic-tracker .activity-form{padding:13px 0}
+#viewRoot .topic-tracker .activity-grid{gap:10px}
+#viewRoot .topic-tracker .field label{font-size:11px;color:#536a82}
+#viewRoot .topic-tracker .field input,#viewRoot .topic-tracker .field select,#viewRoot .topic-tracker .field textarea{font-size:13px;padding:9px 10px;border-color:#dce5ef}
+#viewRoot .topic-tracker .field textarea{min-height:65px}
+#viewRoot .topic-tracker .primary{font-size:12px;padding:9px 13px;background:#285a96}
+#viewRoot .topic-tracker .tracker-history{padding:10px 0;color:#60758c;font-size:11px}
+#viewRoot .topic-tracker .tracker-history p{font-size:11px;line-height:1.5;margin:7px 0}
+#viewRoot .topic-tracker .mastery-panel{padding:10px 0 13px;border-top:1px solid #e8eef5}
+#viewRoot .topic-tracker .mastery-panel label{font-size:11px;color:#536a82}
+#viewRoot .topic-tracker .mastery-panel small{font-size:10px;color:#8191a1}
+@media(max-width:650px){
+ #viewRoot .subject-card{padding:14px}
+ #viewRoot .subject-card-head{align-items:flex-start}
+ #viewRoot .syllabus-topic .topic-check span{font-size:13px}
+ #viewRoot .syllabus-topic-meta{margin-left:25px;flex-wrap:wrap}
+ #viewRoot .course-map,#viewRoot .topic-tracker{margin-left:25px}
+ #viewRoot .topic-tracker .tracker-summary{display:grid;grid-template-columns:1fr 1fr}
+}
