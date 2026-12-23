@@ -167,7 +167,7 @@ const courses = [
    "28 — Comunicação Científica: Comunicação Científica (28.1).",
    "29 — Competência Informacional: Competência Informacional (29.1)."
   ],
-  "indexNote": "Índice completo enviado pelo usuário. Módulos e numeração dos itens principais cadastrados conforme a lista; os subitens de resumos e questões também constam no índice."
+  "indexNote": "Índice enviado pelo usuário conferido para identificar os 29 módulos e seus itens teóricos principais. Resumos e baterias de questões não são exibidos separadamente neste mapa."
  },
  {
   "id": "suframa-biblioteconomia",
