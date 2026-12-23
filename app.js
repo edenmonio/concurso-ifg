@@ -1390,8 +1390,8 @@ function buildLocalQuiz(extracted,settings,sourceName){
  const cleanTerm=value=>String(value||"").replace(/^\s*(?:\d+(?:\.\d+)*[.)-]?\s*)/,"").replace(/^(?:o|a|os|as|um|uma|uns|umas)\s+/i,"").replace(/^(?:no|na|nos|nas|em|para|sobre|quanto ao|quanto à)\s+/i,"").replace(/[\s:;,.-]+$/,"").trim();
  const add=(rawTerm,rawDefinition,page)=>{
   const term=cleanTerm(rawTerm),definition=String(rawDefinition||"").replace(/\s+/g," ").replace(/^[,;:–—-]\s*/,"").replace(/[;]\s*$/,"").trim();
-  const termWords=quizWords(term).filter(w=>!stop.has(w)),defWords=quizWords(definition).filter(w=>!stop.has(w));
-  if(term.length<4||term.length>85||termWords.length<1||termWords.length>6||defWords.length<2||defWords.length>34||definition.length<20||definition.length>260)return;
+  const termWords=(term.toLocaleLowerCase("pt-BR").match(/[a-záàâãéêíóôõúüç0-9][a-záàâãéêíóôõúüç0-9-]{1,}/g)||[]).filter(w=>w.length>=3&&!quizStopWords.has(w)&&!stop.has(w)),defWords=quizWords(definition).filter(w=>!stop.has(w));
+  if(term.length<3||term.length>85||termWords.length<1||termWords.length>6||defWords.length<2||defWords.length>34||definition.length<20||definition.length>260)return;
   if(/[?]$/.test(definition)||/^(?:ver|vide|cf\.?|conforme|segundo o autor)/i.test(definition))return;
   const key=normalizeQuizAnswer(term);if(!key||seen.has(key))return;
   seen.add(key);candidates.push({term,definition,page,termWords:[...new Set(termWords)],weight:defWords.length});
@@ -1415,7 +1415,7 @@ function buildLocalQuiz(extracted,settings,sourceName){
    if(match)add(match[1],match[2],p.page);
   });
  });
- if(candidates.length<2)throw new Error("Não encontrei definições conceituais suficientes neste PDF. O gerador só cria questões quando identifica uma definição clara; não vai inventar alternativas para preencher a quantidade.");
+ if(candidates.length<1)throw new Error("Não encontrei definições conceituais suficientes neste PDF. O gerador só cria questões quando identifica uma definição clara; não vai inventar alternativas para preencher a quantidade.");
  const count=Number(settings.count),format=settings.format||"mixed",difficulty=settings.difficulty||"mixed";
  const ranked=quizShuffle(candidates).sort((a,b)=>difficulty==="easy"?a.weight-b.weight:difficulty==="hard"?b.weight-a.weight:0);
  const questions=[],used=new Set();
