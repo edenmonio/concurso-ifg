@@ -1362,12 +1362,56 @@ function renderMaterials(){
  }));
 }
 
+
+let activePdfQuiz=null;
+function renderQuiz(){
+ const pdfs=data.pdfs||[];
+ let h=headerSection("Quiz dos seus PDFs","Transforme os materiais anexados em Materiais em questões inéditas de revisão. As perguntas são geradas a partir do PDF selecionado.");
+ h+='<section class="quiz-builder"><div class="quiz-builder-head"><div><span class="metric-label">REVISÃO ATIVA</span><h3>Monte seu quiz</h3><p>Escolha um PDF já anexado. Não precisa enviar o arquivo novamente.</p></div><span class="pill">Baseado no material</span></div>';
+ if(!pdfs.length){h+='<div class="empty compact-empty">Você ainda não anexou PDFs na aba Materiais. Anexe um material primeiro para começar.</div></section>';document.getElementById("viewRoot").innerHTML=h;return;}
+ h+='<label class="quiz-field">PDF de referência<select id="quizPdf">'+pdfs.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.courseTitle||"Material")+'</option>').join("")+'</select></label>';
+ h+='<div class="quiz-settings"><label class="quiz-field">Quantidade<select id="quizCount"><option value="5">5 questões</option><option value="10" selected>10 questões</option><option value="15">15 questões</option></select></label><label class="quiz-field">Formato<select id="quizFormat"><option value="mixed">Variado</option><option value="single_select">Múltipla escolha</option><option value="true_false">Certo ou errado</option><option value="multi_select">Múltipla seleção</option></select></label><label class="quiz-field">Dificuldade<select id="quizDifficulty"><option value="mixed">Variada</option><option value="easy">Fácil</option><option value="medium">Média</option><option value="hard">Difícil</option></select></label></div>';
+ h+='<button type="button" class="primary-btn" id="generatePdfQuiz">Gerar quiz com este PDF</button><p class="quiz-note">PDFs de até 3 MB por geração. Cada clique gera um conjunto novo de questões e consome créditos de IA.</p><div id="quizFeedback" aria-live="polite"></div></section>';
+ if(activePdfQuiz){h+='<section class="quiz-play"><div class="quiz-play-head"><div><span class="metric-label">SEU TREINO</span><h3>'+esc(activePdfQuiz.title)+'</h3><p>Fonte: '+esc(activePdfQuiz.sourceName)+'</p></div><button type="button" class="mini-action secondary" id="quizNew">Novo quiz</button></div><div id="quizQuestions">'+activePdfQuiz.questions.map((q,i)=>'<article class="quiz-question" data-question="'+i+'"><div class="quiz-question-meta">QUESTÃO '+(i+1)+' · '+(q.type==="true_false"?"CERTO OU ERRADO":q.type==="multi_select"?"MÚLTIPLA SELEÇÃO":"MÚLTIPLA ESCOLHA")+(q.pageReference?' · '+esc(q.pageReference):"")+'</div><h4>'+esc(q.prompt)+'</h4><div class="quiz-options">'+q.options.map(o=>'<label class="quiz-option"><input type="'+(q.type==="multi_select"?"checkbox":"radio")+'" name="quiz-q-'+i+'" value="'+esc(o.value)+'"><span>'+esc(o.label)+'</span></label>').join("")+'</div><div class="quiz-question-feedback" hidden></div></article>').join("")+'</div><button type="button" class="primary-btn" id="submitPdfQuiz">Corrigir minhas respostas</button><div id="quizResult" aria-live="polite"></div></section>';}
+ document.getElementById("viewRoot").innerHTML=h;
+ document.getElementById("generatePdfQuiz").addEventListener("click",async()=>{
+  const button=document.getElementById("generatePdfQuiz"),feedback=document.getElementById("quizFeedback"),selected=(data.pdfs||[]).find(p=>p.id===document.getElementById("quizPdf").value);
+  if(!selected)return;
+  button.disabled=true;button.textContent="Gerando questões…";feedback.innerHTML='<div class="quiz-loading">Lendo o PDF e elaborando perguntas fundamentadas no material…</div>';
+  try{
+   const db=await openPdfDB(),blob=await new Promise((resolve,reject)=>{const req=db.transaction("pdfs").objectStore("pdfs").get(selected.id);req.onsuccess=()=>resolve(req.result&&req.result.blob);req.onerror=()=>reject(req.error);});db.close();
+   if(!blob)throw new Error("O arquivo PDF não foi encontrado neste navegador. Reanexe-o na aba Materiais.");
+   if(blob.size>3*1024*1024)throw new Error("Este PDF tem mais de 3 MB. Anexe uma versão menor para gerar o quiz.");
+   const form=new FormData();form.append("pdf",blob,selected.name);form.append("pdfName",selected.name);form.append("questionCount",document.getElementById("quizCount").value);form.append("format",document.getElementById("quizFormat").value);form.append("difficulty",document.getElementById("quizDifficulty").value);
+   const response=await fetch("https://ifg-quiz-api.floot.app/_api/generate-quiz",{method:"POST",body:form});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||"Não foi possível gerar o quiz.");
+   activePdfQuiz=result;renderQuiz();document.getElementById("quizQuestions")?.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(error){feedback.innerHTML='<div class="quiz-error">'+esc(error.message||"Falha ao gerar o quiz.")+'</div>';}
+  finally{const current=document.getElementById("generatePdfQuiz");if(current){current.disabled=false;current.textContent="Gerar quiz com este PDF";}}
+ });
+ const newButton=document.getElementById("quizNew");if(newButton)newButton.addEventListener("click",()=>{activePdfQuiz=null;renderQuiz();});
+ const submit=document.getElementById("submitPdfQuiz");if(submit)submit.addEventListener("click",()=>{
+  const result=document.getElementById("quizResult");let score=0,answered=0;
+  activePdfQuiz.questions.forEach((q,i)=>{
+   const article=document.querySelector('[data-question="'+i+'"]'),selected=[...article.querySelectorAll("input:checked")].map(x=>x.value),correct=q.correctValues;
+   const isCorrect=selected.length===correct.length&&correct.every(v=>selected.includes(v));if(selected.length)answered++;if(isCorrect)score++;
+   article.querySelectorAll("input").forEach(input=>{input.disabled=true;const option=q.options.find(o=>o.value===input.value);const feedback=document.createElement("small");feedback.className="quiz-option-feedback "+(correct.includes(input.value)?"is-correct":"");feedback.textContent=option.feedback;input.closest("label").appendChild(feedback);});
+   const explanation=article.querySelector(".quiz-question-feedback");explanation.hidden=false;explanation.innerHTML='<strong>'+(isCorrect?"Você acertou!": "Revisão da questão")+'</strong><p>'+esc(q.explanation)+'</p>';
+  });
+  const percent=Math.round(score/activePdfQuiz.questions.length*100);
+  result.innerHTML='<div class="quiz-score"><strong>'+score+' / '+activePdfQuiz.questions.length+'</strong><span>'+percent+'% de aproveitamento · '+answered+' respondidas</span><p>'+(percent>=80?"Ótimo trabalho!":percent>=60?"Bom caminho. Revise os pontos que ficaram em dúvida.":"Vale revisar o PDF e tentar novamente com novas perguntas.")+'</p></div>';
+  submit.disabled=true;submit.textContent="Quiz corrigido";
+  data.quizHistory=data.quizHistory||[];data.quizHistory.push({date:new Date().toISOString(),source:activePdfQuiz.sourceName,score,total:activePdfQuiz.questions.length});saveData();
+ });
+}
+
 function render(){
  if(currentView==="overview")renderOverview();
  if(currentView==="planning")renderPlanning();
  if(currentView==="syllabus")renderSyllabus();
  if(currentView==="my-study")renderMyStudy();
  if(currentView==="materials")renderMaterials();
+  if(currentView==="quiz")renderQuiz();
  if(currentView==="search")renderGlobalSearch();
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===currentView));
  timerDisplay();window.scrollTo({top:0,behavior:"smooth"});
