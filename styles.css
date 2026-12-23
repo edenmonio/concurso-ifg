@@ -629,3 +629,6 @@ body{
 .material-pdf-list>small{color:#8190a0;font-size:10px}
 .material-pdf-list .pdf-item{background:#fff;border:1px solid #e5ebf1}
 @media(max-width:650px){.material-pdf-list .pdf-item{align-items:flex-start;flex-direction:column}.material-pdf-list .pdf-item>span:last-child{align-self:flex-end}}
+
+
+.form-hint{grid-column:1/-1;display:block;color:var(--muted,#718096);font-size:10px;line-height:1.45;padding:2px 2px 0}
