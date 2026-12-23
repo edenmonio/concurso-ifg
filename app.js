@@ -1316,20 +1316,42 @@ function relatedCourseModules(course,topic){
  return (course.chapters||[]).filter(ch=>rule.terms.test(ch));
 }
 function renderMaterials(){
- let h=headerSection("Indicação de materiais","Mapa tópico por tópico: mostra o curso principal e os complementares pertinentes, com o módulo/assunto correspondente quando identificado no conteúdo cadastrado. Numeração de módulo, aula e página só será exibida quando conferida no índice/PDF do curso.");
+ let h=headerSection("Indicação de materiais","Mapa tópico por tópico: mostra o curso principal e os complementares pertinentes, com o módulo/assunto correspondente quando identificado. Você também pode anexar PDFs diretamente a cada curso indicado.");
  h+='<div class="filters"><button class="filter-btn '+(selectedSubject==="all"?"active":"")+'" data-material-filter="all">Todas</button>'+subjects.map(s=>'<button class="filter-btn" data-material-filter="'+s.id+'">'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</button>').join("")+'</div>';
  subjects.filter(s=>selectedSubject==="all"||selectedSubject===s.id).forEach(s=>{
   h+='<section class="subject-card"><div class="subject-card-head"><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.weight)+'</p></div><span class="pill">'+s.topics.length+' conteúdos</span></div>';
   s.topics.forEach((topic,i)=>{
-   const mapped=recommendedCoursesForTopic(s.id,topic),main=mapped.find(c=>c.type==="Principal"),extras=mapped.filter(c=>c.type!=="Principal"),parts=(data.materialParts&&data.materialParts[topicKey(s.id,i)]||[]);
-   const card=c=>{const modules=relatedCourseModules(c,topic);return '<div><span class="pill">'+c.type+'</span> <strong>'+esc(c.title)+'</strong><small>'+esc(c.teacher)+' · '+esc(c.stage)+'</small>'+(modules.length?'<small><strong>Módulo/assunto relacionado:</strong> '+modules.map(esc).join(' · ')+'</small>':'<small><strong>Módulo:</strong> conferir no índice do curso</small>')+'<small>'+esc(c.reason)+'</small><small>'+esc(c.indexNote)+'</small></div>';};
-   h+='<article class="syllabus-topic"><b>'+esc(topic)+'</b><div class="course-map">'+(main?card(main):'<div class="empty compact-empty">Nenhum curso principal cadastrado para esta disciplina.</div>')+(extras.length?extras.map(card).join(""):'<div class="small-note">Sem curso complementar específico mapeado para este tópico.</div>')+'</div><div class="syllabus-topic-meta"><span class="topic-status">'+(parts.length?parts.length+" material(is) registrado(s)":"Aula exata a conferir no índice")+'</span><button type="button" class="mini-action secondary" data-material-topic="'+topicKey(s.id,i)+'">Abrir no edital</button></div></article>';
+   const mapped=recommendedCoursesForTopic(s.id,topic),main=mapped.find(c=>c.type==="Principal"),extras=mapped.filter(c=>c.type!=="Principal");
+   const card=c=>{
+    const modules=relatedCourseModules(c,topic),titles=[c.title].concat(c.legacyTitles||[]),files=(data.pdfs||[]).filter(p=>titles.includes(p.courseTitle));
+    return '<div class="material-course-card"><span class="pill">'+c.type+'</span> <strong>'+esc(c.title)+'</strong><small>'+esc(c.teacher)+' · '+esc(c.stage)+'</small>'+(modules.length?'<small><strong>Módulo/assunto relacionado:</strong> '+modules.map(esc).join(' · ')+'</small>':'<small><strong>Módulo:</strong> conferir no índice do curso</small>')+'<small>'+esc(c.reason)+'</small><small>'+esc(c.indexNote)+'</small><div class="material-pdf-tools"><label class="material-pdf-upload">＋ Adicionar PDF<input type="file" accept=".pdf,application/pdf" data-material-pdf-upload="'+esc(c.id)+'"></label><div class="material-pdf-list">'+(files.length?files.map(p=>'<div class="pdf-item"><span>'+esc(p.name)+'<br><small>'+esc(p.module||"Aula/módulo não informado")+'</small></span><span><button type="button" data-material-pdf-open="'+esc(p.id)+'">Abrir</button> <button type="button" data-material-pdf-remove="'+esc(p.id)+'">Excluir</button></span></div>').join(""):'<small>Nenhum PDF anexado a este curso.</small>')+'</div></div></div>';
+   };
+   h+='<article class="syllabus-topic"><b>'+esc(topic)+'</b><div class="course-map">'+(main?card(main):'<div class="empty compact-empty">Nenhum curso principal cadastrado para esta disciplina.</div>')+(extras.length?extras.map(card).join(""):'<div class="small-note">Sem curso complementar específico mapeado para este tópico.</div>')+'</div><div class="syllabus-topic-meta"><button type="button" class="mini-action secondary" data-material-topic="'+topicKey(s.id,i)+'">Abrir no edital</button></div></article>';
   });
   h+='</section>';
  });
  document.getElementById("viewRoot").innerHTML=h;
  document.querySelectorAll("[data-material-filter]").forEach(b=>b.addEventListener("click",()=>{selectedSubject=b.dataset.materialFilter;renderMaterials();}));
  document.querySelectorAll("[data-material-topic]").forEach(b=>b.addEventListener("click",()=>{const key=b.dataset.materialTopic;selectedSubject=key.split("-")[0];currentView="syllabus";render();setTimeout(()=>{const d=document.querySelector('[data-topic-tracker="'+key+'"]');if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"center"});}},80);}));
+ document.querySelectorAll("[data-material-pdf-upload]").forEach(input=>input.addEventListener("change",async()=>{
+  const file=input.files&&input.files[0];if(!file)return;
+  if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){toast("Escolha um arquivo PDF.");input.value="";return;}
+  const c=courses.find(x=>x.id===input.dataset.materialPdfUpload);if(!c){toast("Curso não encontrado.");return;}
+  const module=prompt("Módulo ou aula deste PDF (opcional):","")||"",id="pdf-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+  try{
+   const db=await openPdfDB();
+   await new Promise((resolve,reject)=>{const tx=db.transaction("pdfs","readwrite");tx.objectStore("pdfs").put({id,blob:file});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+   db.close();
+   data.pdfs=data.pdfs||[];data.pdfs.push({id,name:file.name,courseTitle:c.title,subject:c.subject,module,size:file.size});saveData();renderMaterials();toast("PDF anexado ao curso.");
+  }catch(error){console.error(error);toast("Não foi possível guardar este PDF neste navegador.");}
+ }));
+ document.querySelectorAll("[data-material-pdf-open]").forEach(b=>b.addEventListener("click",async()=>{
+  try{const db=await openPdfDB();const blob=await new Promise(resolve=>{const req=db.transaction("pdfs").objectStore("pdfs").get(b.dataset.materialPdfOpen);req.onsuccess=()=>resolve(req.result&&req.result.blob);req.onerror=()=>resolve(null);});db.close();if(blob)window.open(URL.createObjectURL(blob),"_blank","noopener");else toast("PDF não encontrado neste navegador.");}catch(error){toast("Não foi possível abrir este PDF.");}
+ }));
+ document.querySelectorAll("[data-material-pdf-remove]").forEach(b=>b.addEventListener("click",async()=>{
+  if(!confirm("Excluir este PDF do painel?"))return;
+  try{const db=await openPdfDB();await new Promise((resolve,reject)=>{const tx=db.transaction("pdfs","readwrite");tx.objectStore("pdfs").delete(b.dataset.materialPdfRemove);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();data.pdfs=(data.pdfs||[]).filter(p=>p.id!==b.dataset.materialPdfRemove);saveData();renderMaterials();toast("PDF excluído.");}catch(error){toast("Não foi possível excluir este PDF.");}
+ }));
 }
 
 function render(){
