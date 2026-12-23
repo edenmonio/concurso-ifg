@@ -632,3 +632,45 @@ body{
 
 
 .form-hint{grid-column:1/-1;display:block;color:var(--muted,#718096);font-size:10px;line-height:1.45;padding:2px 2px 0}
+
+
+/* Acompanhamento por tópico: cadastro de material em um único bloco, sem campos duplicados. */
+#viewRoot .topic-tracker .tracker-section-heading{display:grid;gap:3px;margin-bottom:10px}
+#viewRoot .topic-tracker .tracker-section-heading strong{font-size:12px;color:#304e70}
+#viewRoot .topic-tracker .tracker-section-heading small{font-size:10px;color:#718399}
+#viewRoot .topic-tracker .part-add-form{
+ display:grid;
+ grid-template-columns:minmax(105px,.65fr) minmax(230px,1.55fr) minmax(150px,.85fr) auto;
+ align-items:end;
+ gap:9px;
+ padding:12px;
+ border:1px solid #e0e8f1;
+ border-radius:9px;
+ background:#fff;
+}
+#viewRoot .topic-tracker .part-add-form .material-field{display:grid;gap:5px;min-width:0}
+#viewRoot .topic-tracker .part-add-form .material-field span{font-size:10px;font-weight:700;color:#60758b}
+#viewRoot .topic-tracker .part-add-form input,
+#viewRoot .topic-tracker .part-add-form select{
+ width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid #dce5ef;border-radius:7px;background:#fff;color:#30465d;font:inherit;font-size:12px
+}
+#viewRoot .topic-tracker .part-add-form [hidden]{display:none!important}
+#viewRoot .topic-tracker .part-add-form .part-add-button{min-height:36px;padding:8px 13px;white-space:nowrap}
+#viewRoot .topic-tracker .part-add-form .form-hint{grid-column:1/-1;padding:0 2px;color:#7a8da1;font-size:10px}
+#viewRoot .topic-tracker .material-progress-list{margin-top:10px}
+#viewRoot .topic-tracker .compact-empty{border:1px dashed #dce5ef;border-radius:8px;background:#fff;color:#8493a3;text-align:center}
+#viewRoot .topic-tracker .activity-form>strong{margin-bottom:10px}
+#viewRoot .topic-tracker .tracker-extra{grid-column:1/-1;border-top:1px solid #edf1f5;padding-top:8px}
+#viewRoot .topic-tracker .tracker-extra>summary{font-size:10px;font-weight:700;color:#718399;cursor:pointer;padding:3px 0 7px}
+#viewRoot .topic-tracker .tracker-extra .activity-grid{padding-top:4px}
+@media(max-width:760px){
+ #viewRoot .topic-tracker .part-add-form{grid-template-columns:1fr 1fr}
+ #viewRoot .topic-tracker .part-add-form .material-upload-field{grid-column:1/-1}
+ #viewRoot .topic-tracker .part-add-form .form-hint{grid-column:1/-1}
+ #viewRoot .topic-tracker .part-add-form .part-add-button{grid-column:1/-1;justify-self:start}
+}
+@media(max-width:480px){
+ #viewRoot .topic-tracker .part-add-form{grid-template-columns:1fr}
+ #viewRoot .topic-tracker .part-add-form .material-upload-field,
+ #viewRoot .topic-tracker .part-add-form .part-add-button{grid-column:auto}
+}
