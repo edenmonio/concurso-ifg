@@ -577,9 +577,7 @@ function topicTrackerHtml(t){
  const availablePdfs=(data.pdfs||[]).slice();
  const uploadedPdfOptions=availablePdfs.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.courseTitle)+'</option>').join("");
  const preferredPdf=parts.slice().reverse().find(p=>p.kind==="pdf");
- const preferredVideo=parts.slice().reverse().find(p=>p.kind==="video");
- const preferredPart=preferredPdf||preferredVideo;
- const materialOptions=parts.map(p=>'<option data-kind="'+p.kind+'" value="'+esc(p.id)+'" '+(preferredPart&&preferredPart.id===p.id?"selected":"")+'>'+(p.kind==="pdf"?"PDF":"Videoaula")+' · '+esc(p.title)+'</option>').join("");
+ const materialOptions=parts.filter(p=>p.kind==="pdf").map(p=>'<option data-kind="pdf" value="'+esc(p.id)+'" '+(preferredPdf&&preferredPdf.id===p.id?"selected":"")+'>'+'PDF · '+esc(p.title)+'</option>').join("");
  const partsHtml=parts.length?parts.map(part=>{
   const p=materialProgress(t.key,part),unit=part.kind==="pdf"?"páginas":"aulas";
   return '<article class="material-progress-card"><div class="material-progress-head"><div><b>'+(part.kind==="pdf"?"PDF":"Videoaula")+' · '+esc(part.title)+'</b><small>'+(p.total?p.count+' de '+p.total+' '+unit+' · '+p.pct+'%':p.count+' '+unit+' registradas')+'</small></div><div class="material-actions">'+(part.uploadedPdfId?'<button type="button" class="text-action" data-topic-pdf-open="'+esc(part.uploadedPdfId)+'">Abrir PDF</button>':'')+'<button type="button" class="text-action" data-part-remove="'+t.key+'" data-part-id="'+part.id+'">Remover</button></div></div>'+(p.total?'<div class="bar material-progress-bar"><span style="width:'+p.pct+'%"></span></div>':'')+'</article>';
@@ -587,12 +585,10 @@ function topicTrackerHtml(t){
  const mastery=(data.mastery&&data.mastery[t.key])||"";
  return '<details class="topic-tracker" data-topic-tracker="'+t.key+'"><summary>Materiais e acompanhamento · '+parts.length+' materiais · '+sessions.length+' registros</summary>'+
  '<div class="parts-panel"><div class="tracker-section-heading"><strong>Material deste tópico</strong><small>Selecione o arquivo e informe o total de páginas uma única vez.</small></div><form class="part-add-form" data-part-add="'+t.key+'">'+
- '<label class="material-field material-kind-field"><span>Tipo</span><select name="kind"><option value="pdf">PDF</option><option value="video">Videoaulas</option></select></label>'+
- (availablePdfs.length?'<label class="material-field material-upload-field"><span>Arquivo anexado</span><select name="uploadedPdfId"><option value="">Escolha um PDF</option>'+uploadedPdfOptions+'</select></label>':'')+
- '<label class="material-field part-title-field"><span>Nome do material</span><input name="title" placeholder="Ex.: conjunto de videoaulas"></label>'+
- '<label class="material-field part-total-field"><span>Total de páginas/aulas</span><input name="total" type="number" min="1" required placeholder="Ex.: 120"></label>'+
- '<button class="mini-action part-add-button" type="submit">Adicionar</button>'+
- '<small class="form-hint">'+(availablePdfs.length?'O nome do PDF será preenchido pelo arquivo selecionado. Para videoaulas, informe o nome do conjunto.':'Nenhum PDF anexado foi encontrado. Para acompanhar um PDF, primeiro anexe-o em Indicação de materiais; videoaulas podem ser cadastradas pelo nome.')+'</small></form><div class="material-progress-list">'+partsHtml+'</div></div>'+
+ (availablePdfs.length?'<label class="material-field material-upload-field"><span>Arquivo PDF</span><select name="uploadedPdfId" required><option value="">Escolha um PDF</option>'+uploadedPdfOptions+'</select></label>':'<div class="no-pdf-note">Nenhum PDF anexado. Anexe o arquivo em Indicação de materiais para acompanhar as páginas aqui.</div>')+
+ '<label class="material-field part-total-field"><span>Total de páginas</span><input name="total" type="number" min="1" required placeholder="Ex.: 120"></label>'+
+ '<button class="mini-action part-add-button" type="submit" '+(!availablePdfs.length?'disabled':'')+'>Adicionar PDF</button>'+
+ '</form><div class="material-progress-list">'+partsHtml+'</div></div>'+
  '<div class="tracker-summary"><span>Páginas lidas: <b>'+stats.pages+'</b></span><span>Videoaulas: <b>'+stats.videos+'</b></span><span>Questões: <b>'+stats.questions+'</b> ('+stats.correct+' acertos)</span><span>Tempo: <b>'+formatStudyDuration(stats.minutes)+'</b></span></div>'+
  '<form class="activity-form" data-topic-log="'+t.key+'"><input type="hidden" name="topicKey" value="'+t.key+'"><strong>Registrar estudo</strong><div class="activity-grid">'+
  '<div class="field"><label>Atividade</label><select name="activityType"><option value="reading">Leitura de PDF</option><option value="video">Videoaula</option><option value="questions">Questões</option><option value="review">Revisão / resumo</option></select></div>'+
@@ -600,7 +596,8 @@ function topicTrackerHtml(t){
  '<div class="field"><label>Tempo (minutos)</label><input name="minutes" type="number" min="0" max="600" value="90"></div>'+
  '<div class="field activity-reading"><label>Página inicial</label><input name="pageStart" type="number" min="1" placeholder="Ex.: 36"></div>'+
  '<div class="field activity-reading"><label>Página final</label><input name="pageEnd" type="number" min="1" placeholder="Ex.: 45"></div>'+
- '<div class="field activity-video" hidden><label>Videoaulas concluídas</label><input name="videosDone" type="number" min="1" placeholder="Ex.: 1"></div>'+
+ '<div class="field activity-video" hidden><label>Módulo / aula assistida</label><input name="videoLesson" placeholder="Ex.: Módulo 6 · Aula 6.1 — Indexação"></div>'+
+ '<div class="field activity-video" hidden><label>Videoaulas concluídas</label><input name="videosDone" type="number" min="1" value="1"></div>'+
  '<div class="field activity-questions" hidden><label>Questões resolvidas</label><input name="total" type="number" min="0" placeholder="Ex.: 20"></div>'+
  '<div class="field activity-questions" hidden><label>Acertos</label><input name="correct" type="number" min="0" placeholder="Ex.: 15"></div>'+
  '<details class="tracker-extra"><summary>Informações complementares (opcional)</summary><div class="activity-grid">'+
@@ -608,7 +605,7 @@ function topicTrackerHtml(t){
  '<div class="field full"><label>Anotações</label><textarea name="notes" placeholder="Dúvidas ou pontos para revisar..."></textarea></div>'+
  '</div></details>'+
  '<div class="field full"><button class="primary" type="submit">Salvar avanço</button></div></div></form>'+
- (sessions.length?'<div class="tracker-history"><strong>Histórico deste tópico</strong>'+sessions.slice().reverse().slice(0,8).map(s=>'<p><b>'+esc(s.date)+'</b> · '+(s.activityType==="reading"&&s.pageStart&&s.pageEnd?'páginas '+s.pageStart+'–'+s.pageEnd:s.activityType==="video"?(s.videosDone||0)+' videoaula(s)':s.activityType==="questions"?(s.correct||0)+'/'+(s.total||0)+' questões':s.activityType==="review"?'revisão':'sessão de foco')+' · '+(s.minutes||0)+' min'+(s.notes?' · '+esc(s.notes):'')+'</p>').join("")+'</div>':'')+
+ (sessions.length?'<div class="tracker-history"><strong>Histórico deste tópico</strong>'+sessions.slice().reverse().slice(0,8).map(s=>'<p><b>'+esc(s.date)+'</b> · '+(s.activityType==="reading"&&s.pageStart&&s.pageEnd?'páginas '+s.pageStart+'–'+s.pageEnd:s.activityType==="video"?esc(s.lesson||"Videoaula")+' · '+(s.videosDone||0)+' aula(s)':s.activityType==="questions"?(s.correct||0)+'/'+(s.total||0)+' questões':s.activityType==="review"?'revisão':'sessão de foco')+' · '+(s.minutes||0)+' min'+(s.notes?' · '+esc(s.notes):'')+'</p>').join("")+'</div>':'')+
  '<div class="mastery-panel"><label for="mastery-'+t.key+'">Como está seu domínio deste assunto?</label><select id="mastery-'+t.key+'" data-mastery="'+t.key+'"><option value="">Ainda não avaliei</option><option value="developing" '+(mastery==="developing"?"selected":"")+'>Em desenvolvimento</option><option value="secure" '+(mastery==="secure"?"selected":"")+'>Tenho segurança neste assunto</option></select><small>Essa avaliação é sua e não altera automaticamente a conclusão do tópico.</small></div>'+
  '</details>';
 }
@@ -1042,30 +1039,14 @@ function renderSyllabus(){
  bindTopicTrackers();
 }
 function bindTopicTrackers(){
- document.querySelectorAll("[data-part-add]").forEach(form=>{
-  const type=form.elements.kind,pdf=form.elements.uploadedPdfId,titleInput=form.elements.title;
-  const titleField=form.querySelector(".part-title-field"),fileField=form.querySelector(".material-upload-field");
-  const syncMaterialFields=()=>{
-   const isPdf=type.value==="pdf",hasSelectedPdf=!!(pdf&&pdf.value);
-   if(fileField)fileField.hidden=!isPdf;
-   if(titleField)titleField.hidden=isPdf&&hasSelectedPdf;
-   if(titleInput)titleInput.required=!isPdf||!hasSelectedPdf;
-   if(pdf&&!isPdf)pdf.value="";
-  };
-  type.addEventListener("change",syncMaterialFields);
-  if(pdf)pdf.addEventListener("change",syncMaterialFields);
-  syncMaterialFields();
-  form.addEventListener("submit",e=>{
-   e.preventDefault();const fd=new FormData(form),key=form.dataset.partAdd,total=Number(fd.get("total")||0);
-   data.materialParts=data.materialParts||{};data.materialParts[key]=data.materialParts[key]||[];
-   const selectedPdfId=(fd.get("uploadedPdfId")||"").trim(),uploadedPdf=selectedPdfId?(data.pdfs||[]).find(p=>p.id===selectedPdfId):null;
-   const title=(fd.get("title")||"").trim()||(uploadedPdf?uploadedPdf.name:"");
-   if(!title){toast("Selecione um PDF ou informe o nome do material.");return;}
-   if(selectedPdfId&&!uploadedPdf){toast("Esse PDF não foi encontrado. Atualize a página e tente novamente.");return;}
-   data.materialParts[key].push({id:"mat-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),kind:fd.get("kind"),title,total,...(uploadedPdf?{uploadedPdfId:uploadedPdf.id}: {})});
-   saveData();renderSyllabus();toast("Material adicionado ao tópico.");
-  });
- });
+ document.querySelectorAll("[data-part-add]").forEach(form=>form.addEventListener("submit",e=>{
+  e.preventDefault();const fd=new FormData(form),key=form.dataset.partAdd,total=Number(fd.get("total")||0);
+  const selectedPdfId=(fd.get("uploadedPdfId")||"").trim(),uploadedPdf=selectedPdfId?(data.pdfs||[]).find(p=>p.id===selectedPdfId):null;
+  if(!uploadedPdf){toast("Selecione um PDF anexado para acompanhar as páginas.");return;}
+  data.materialParts=data.materialParts||{};data.materialParts[key]=data.materialParts[key]||[];
+  data.materialParts[key].push({id:"mat-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),kind:"pdf",title:uploadedPdf.name,total,uploadedPdfId:uploadedPdf.id});
+  saveData();renderSyllabus();toast("PDF adicionado ao tópico.");
+ }));
  document.querySelectorAll("[data-part-remove]").forEach(b=>b.addEventListener("click",()=>{
   const key=b.dataset.partRemove,id=b.dataset.partId;if(!confirm("Remover este material? Os registros de estudo anteriores serão preservados no histórico."))return;
   data.materialParts[key]=(data.materialParts[key]||[]).filter(x=>x.id!==id);saveData();renderSyllabus();
@@ -1077,12 +1058,12 @@ function bindTopicTrackers(){
    form.querySelectorAll(".activity-reading").forEach(x=>x.hidden=kind!=="reading");
    form.querySelectorAll(".activity-video").forEach(x=>x.hidden=kind!=="video");
    form.querySelectorAll(".activity-questions").forEach(x=>x.hidden=kind!=="questions");
-   form.querySelectorAll(".activity-material").forEach(x=>x.hidden=kind!=="reading"&&kind!=="video");
+   form.querySelectorAll(".activity-material").forEach(x=>x.hidden=kind!=="reading");
    const select=form.elements.materialId;
    if(select){
-    Array.from(select.options).forEach(o=>{if(!o.value)return;o.hidden=kind==="reading"?o.dataset.kind!=="pdf":kind==="video"?o.dataset.kind!=="video":false;});
+    Array.from(select.options).forEach(o=>{if(!o.value)return;o.hidden=o.dataset.kind!=="pdf";});
     if(select.selectedOptions[0]&&select.selectedOptions[0].value&&select.selectedOptions[0].hidden)select.value="";
-    if(!select.value&&(kind==="reading"||kind==="video")){
+    if(!select.value&&kind==="reading"){
      const preferred=Array.from(select.options).filter(o=>o.value&&!o.hidden).slice(-1)[0];
      if(preferred)select.value=preferred.value;
     }
@@ -1090,8 +1071,8 @@ function bindTopicTrackers(){
   };
   type.addEventListener("change",updateFields);updateFields();
   form.addEventListener("submit",e=>{
-   e.preventDefault();const fd=new FormData(form),key=fd.get("topicKey"),kind=fd.get("activityType"),part=(data.materialParts[key]||[]).find(x=>x.id===fd.get("materialId"));
-   const s={date:localISODate(new Date()),subject:key.split("-")[0],topicKey:key,activityType:kind,materialId:part?part.id:"",minutes:Number(fd.get("minutes")||0),pageStart:null,pageEnd:null,videosDone:0,total:Number(fd.get("total")||0),correct:Number(fd.get("correct")||0),notes:fd.get("notes")||"",lesson:fd.get("lesson")||""};
+   e.preventDefault();const fd=new FormData(form),key=fd.get("topicKey"),kind=fd.get("activityType"),part=kind==="reading"?(data.materialParts[key]||[]).find(x=>x.id===fd.get("materialId")):null;
+   const s={date:localISODate(new Date()),subject:key.split("-")[0],topicKey:key,activityType:kind,materialId:part?part.id:"",minutes:Number(fd.get("minutes")||0),pageStart:null,pageEnd:null,videosDone:0,total:Number(fd.get("total")||0),correct:Number(fd.get("correct")||0),notes:fd.get("notes")||"",lesson:kind==="video"?(fd.get("videoLesson")||"").trim():(fd.get("lesson")||"")};
    if(s.correct>s.total){toast("Os acertos não podem superar o total de questões.");return;}
    if(kind==="reading"){
     if(!part||part.kind!=="pdf"){toast("Selecione um PDF cadastrado para registrar as páginas.");return;}
@@ -1100,10 +1081,9 @@ function bindTopicTrackers(){
     if(part.total&&s.pageEnd>part.total){toast("A página final ultrapassa o total cadastrado para este PDF.");return;}
    }
    if(kind==="video"){
-    if(!part||part.kind!=="video"){toast("Selecione um conjunto de videoaulas cadastrado.");return;}
-    s.videosDone=Number(fd.get("videosDone")||0);const already=materialProgress(key,part).count;
-    if(!s.videosDone){toast("Informe quantas videoaulas concluiu nesta sessão.");return;}
-    if(part.total&&already+s.videosDone>part.total){toast("A quantidade ultrapassa o total de aulas deste material.");return;}
+    if(!s.lesson){toast("Informe o módulo ou a aula assistida.");return;}
+    s.videosDone=Number(fd.get("videosDone")||1);
+    if(!s.videosDone||s.videosDone<1){toast("Informe quantas videoaulas concluiu nesta sessão.");return;}
    }
    data.sessions.push(s);
    if(kind==="review"){
