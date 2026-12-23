@@ -1421,14 +1421,15 @@ function buildLocalQuiz(extracted,settings,sourceName){
    if(m){
     const activity=m[2].replace(/^(?:a biblioteca|o bibliotecário|a unidade|o setor|a instituição)\s+/i,"");
     const action=activity.replace(/^(?:realiza|realizam|executa|executam|faz|fazem|promove|promovem|oferece|oferecem|presta|prestam)\s+/i,"");
-    add(m[1],activity,p.page,"function","Qual função da biblioteca realiza esta atividade: "+action+"?");
+    const relation=action.replace(/^o\s+/i,"pelo ").replace(/^a\s+/i,"pela ").replace(/^os\s+/i,"pelos ").replace(/^as\s+/i,"pelas ");
+    add(m[1],activity,p.page,"function","Qual função da biblioteca é responsável "+relation+"?");
     return;
    }
    // Service/function headings followed by a service description.
-   m=chunk.match(/^(.{3,75}?)\s+No\s+serviço\s+de\s+\1?\s*(?:são|é|se)\s+(.{12,})$/i);
+   m=chunk.match(/^(.{3,75}?)\s+No\s+serviço\s+de\s+.+?\s+(?:são|é)\s+(.{12,})$/i);
    if(m){
     const task=m[2].replace(/^(?:realizadas?|prestados?|oferecidos?)\s+/i,"");
-    add(m[1],m[2],p.page,"service","Qual serviço da biblioteca está relacionado a "+task+"?");
+    add(m[1],m[2],p.page,"service","Qual serviço da biblioteca realiza "+task+"?");
     return;
    }
    m=chunk.match(/^(.{3,75}?)\s+No\s+serviço\s+de\s+([A-ZÁÀÂÃÉÊÔÕÚÇ][\p{L}\s-]{2,50}?)\s+(?:são|é)\s+(.{12,})$/iu);
