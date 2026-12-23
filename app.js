@@ -394,22 +394,27 @@ const courses = [
   "stage": "Pós-edital",
   "legacyTitles": [],
   "chapters": [
-   "Biblioteconomia e Ciência da Informação: conceitos iniciais",
-   "Organização e Administração de Bibliotecas",
-   "Biblioteca Universitária",
-   "Desenvolvimento de Coleções",
-   "Indexação",
-   "Catalogação: noções iniciais e representação descritiva",
-   "Catalogação: descrição bibliográfica (AACR2)",
-   "Pontos de acesso e dados de localização",
-   "MARC 21",
-   "CDD",
-   "Biblioteca Digital",
-   "Sistemas e Redes de Informação",
-   "Controle Bibliográfico",
-   "NBR 6023, NBR 6028, NBR 6029, NBR 10520 e NBR 14724",
-   "NBR ISO 2108 (ISBN)",
-   "Lei nº 4.084/1962"
+   "Módulo 1 — Apresentação do curso: 1.1 Apresentação do curso (cópia).",
+   "Módulo 2 — Biblioteconomia e CI: 2.1 Biblioteconomia, CI e conceitos iniciais; 2.2 Resumo; 2.3 Questões comentadas — Multibancas.",
+   "Módulo 3 — Organização e Administração de Bibliotecas: 3.1 Teoria; 3.2 Resumo; 3.3 Questões comentadas — Multibancas.",
+   "Módulo 4 — Biblioteca Universitária: 4.1 Teoria; 4.2 Resumo; 4.3 Questões comentadas — Multibancas.",
+   "Módulo 5 — Desenvolvimento de Coleções: 5.1 Teoria; 5.2 Resumo; 5.3 Questões comentadas — Multibancas.",
+   "Módulo 6 — Indexação: 6.1 Teoria; 6.2 Resumo; 6.3 Questões comentadas — Multibancas.",
+   "Módulo 7 — Catalogação: noções iniciais (representação descritiva): 7.1 Teoria; 7.2 Resumo; 7.3 Questões comentadas — Multibancas.",
+   "Módulo 8 — Catalogação: descrição bibliográfica (AACR2): 8.1 e 8.2 Teoria; 8.3 Questões comentadas — Multibancas.",
+   "Módulo 9 — Catalogação: pontos de acesso e dados de localização: 9.1 Teoria; 9.2 Resumo; 9.3 Questões comentadas — Multibancas.",
+   "Módulo 10 — Catalogação: utilização do MARC 21: 10.1 Teoria; 10.2 Resumo; 10.3 Questões comentadas — Multibancas.",
+   "Módulo 11 — Classificação CDD: 11.1 Teoria; 11.2 Resumos; 11.3 Questões comentadas — Multibancas.",
+   "Módulo 12 — Biblioteca Digital: 12.1 Teoria; 12.2 Resumo; 12.3 Questões comentadas — Multibancas.",
+   "Módulo 13 — Sistemas e Redes de Informação: 13.1 Teoria; 13.2 Resumo; 13.3 Questões comentadas — Multibancas.",
+   "Módulo 14 — Controle Bibliográfico: 14.1 Teoria; 14.2 Resumo; 14.3 Questões comentadas — Multibancas.",
+   "Módulo 15 — Normas Técnicas NBR 6023: 15.1 Teoria; 15.2 Resumo; 15.3 Questões comentadas — Multibancas.",
+   "Módulo 16 — Normas Técnicas NBR 6028: 16.1 Teoria; 16.2 Resumo; 16.3 Questões comentadas — Multibancas.",
+   "Módulo 17 — Normas Técnicas NBR 6029: 17.1 Teoria; 17.2 Resumo; 17.3 Questões comentadas — Multibancas.",
+   "Módulo 18 — Normas Técnicas NBR 10520: 18.1 Teoria; 18.2 Resumo; 18.3 Questões comentadas — Multibancas.",
+   "Módulo 19 — Normas Técnicas NBR 14724: 19.1 Teoria; 19.2 Resumo; 19.3 Questões comentadas — Multibancas.",
+   "Módulo 20 — Normas Técnicas NBR ISO 2108 (ISBN): 20.1 Teoria; 20.2 Questões comentadas — Multibancas.",
+   "Módulo 21 — Legislação de Biblioteconomia: Lei 4.084: 21.1 Teoria; 21.2 Resumo; 21.3 Questões comentadas — Multibancas."
   ],
   "indexNote": "Assuntos cadastrados para orientar a busca; aula e página exatas devem ser confirmadas no índice/PDF."
  }
@@ -1240,6 +1245,29 @@ function renderPerformance(){const stats=subjects.map(s=>{const rows=data.sessio
 
 function relatedCourseModules(course,topic){
  const t=String(topic||"").toLocaleLowerCase("pt-BR");
+ if(course.id==="biblioteconomia-ifg"){
+  const map=[
+   [/planejamento|administração|gestão|organização de bibliotecas|unidade de informação|funções administrativas/,[3]],
+   [/biblioteca universitária|bibliotecas universitárias|critérios do mec/,[4]],
+   [/desenvolvimento de coleções|coleções|seleção|aquisição|desbastamento|avaliação de acervo/,[5]],
+   [/indexação|representação temática|linguagens documentárias|tesauro|vocabulário controlado|política de indexação|resumos/,[6]],
+   [/catalogação|representação descritiva|aacr2|descrição bibliográfica|pontos de acesso|dados de localização/,[7,8,9]],
+   [/marc\\s*21|formato marc/,[10]],
+   [/classificação|cdd|classificação decimal de dewey/,[11]],
+   [/biblioteca digital|metadados/,[12]],
+   [/redes de informação|sistemas de informação|compartilhamento de recursos|cooperação bibliotecária/,[13]],
+   [/controle bibliográfico|isbn|issn/,[14,20]],
+   [/nbr\\s*6023|6023|referências bibliográficas/,[15]],
+   [/nbr\\s*6028|6028|resumo informativo|resumo indicativo/,[16]],
+   [/nbr\\s*6029|6029/,[17]],
+   [/nbr\\s*10520|10520|citações/,[18]],
+   [/nbr\\s*14724|14724|trabalhos acadêmicos|trabalho acadêmico/,[19]],
+   [/lei\\s*(nº\\s*)?4[.]?084|4[.]084|legislação profissional|legislação de biblioteconomia|bibliotecário/,[21]],
+   [/biblioteconomia|ciência da informação|documentação|cinco leis|estudos métricos/,[2]]
+  ];
+  const nums=[...new Set(map.filter(([re])=>re.test(t)).flatMap(([,ns])=>ns))].sort((a,b)=>a-b);
+  return nums.map(n=>course.chapters[n-1]).filter(Boolean);
+ }
  if(course.id==="ufg-biblioteconomia"){
   const map=[
    [/planejamento|administração|gestão|organização de bibliotecas|unidade de informação/,[2]],
