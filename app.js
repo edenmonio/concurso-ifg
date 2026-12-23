@@ -1395,54 +1395,86 @@ function normalizeQuizAnswer(value){
  return String(value||"").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\s-]/g," ").replace(/\s+/g," ").trim().replace(/^(o|a|os|as|um|uma|uns|umas)\s+/,"");
 }
 function buildLocalQuiz(extracted,settings,sourceName){
- const stop=new Set([...quizStopWords,"processo","atividade","conjunto","forma","modo","maneira","sistema","elemento","aspecto","parte","tipo","conceito","termo","coisa","algo","tudo","cada","outro","outra"]);
  const candidates=[],seen=new Set();
- const cleanTerm=value=>String(value||"").replace(/^\s*(?:\d+(?:\.\d+)*[.)-]?\s*)/,"").replace(/^(?:o|a|os|as|um|uma|uns|umas)\s+/i,"").replace(/^(?:no|na|nos|nas|em|para|sobre|quanto ao|quanto à)\s+/i,"").replace(/[\s:;,.-]+$/,"").trim();
- const add=(rawTerm,rawDefinition,page)=>{
-  const term=cleanTerm(rawTerm),definition=String(rawDefinition||"").replace(/\s+/g," ").replace(/^[,;:–—-]\s*/,"").replace(/[;]\s*$/,"").trim();
-  const termWords=(term.toLocaleLowerCase("pt-BR").match(/[a-záàâãéêíóôõúüç0-9][a-záàâãéêíóôõúüç0-9-]{1,}/g)||[]).filter(w=>w.length>=3&&!quizStopWords.has(w)&&!stop.has(w)),defWords=quizWords(definition).filter(w=>!stop.has(w));
-  if(term.length<3||term.length>85||termWords.length<1||termWords.length>6||defWords.length<2||defWords.length>34||definition.length<20||definition.length>260)return;
-  if(/[?]$/.test(definition)||/^(?:ver|vide|cf\.?|conforme|segundo o autor)/i.test(definition))return;
-  const key=normalizeQuizAnswer(term);if(!key||seen.has(key))return;
-  seen.add(key);candidates.push({term,definition,page,termWords:[...new Set(termWords)],weight:defWords.length});
+ const cleanTerm=value=>String(value||"")
+  .replace(/^\s*(?:quest[aã]o\s+\d+\s*)/i,"")
+  .replace(/^\s*(?:\d+(?:\.\d+)*[.)-]?\s*)/,"")
+  .replace(/^(?:o|a|os|as|um|uma|uns|umas)\s+/i,"")
+  .replace(/[\s:;,.-]+$/,"").trim();
+ const add=(rawTerm,rawDescription,page,kind,prompt)=>{
+  const term=cleanTerm(rawTerm),description=String(rawDescription||"").replace(/\s+/g," ").replace(/^[,;:–—-]\s*/,"").replace(/[;,.]\s*$/,"").trim();
+  const termWords=(term.toLocaleLowerCase("pt-BR").match(/[a-záàâãéêôõúç0-9][a-záàâãéêôõúç0-9-]{1,}/g)||[]).filter(w=>w.length>=3&&!quizStopWords.has(w));
+  const descWords=quizWords(description);
+  if(term.length<3||term.length>75||termWords.length<1||termWords.length>6||description.length<12||description.length>230||descWords.length<2||descWords.length>28)return;
+  if(/quest[aã]o\s+\d+|alternativa\s+[a-e]|gabarito|cpc(on)?|instituto\s+\w+\s+\d{4}/i.test(term+" "+description))return;
+  const key=normalizeQuizAnswer(term);
+  if(!key||seen.has(key))return;
+  seen.add(key);
+  candidates.push({term,description,page,kind,termWords:[...new Set(termWords)],prompt,weight:descWords.length});
  };
- const patterns=[
-  /^(.{3,90}?)\s+é definido como\s+(.{25,})$/i,
-  /^(.{3,90}?)\s+é definida como\s+(.{25,})$/i,
-  /^(.{3,90}?)\s+consiste em\s+(.{25,})$/i,
-  /^(.{3,90}?)\s+caracteriza-se por\s+(.{25,})$/i,
-  /^(.{3,90}?)\s+corresponde a\s+(.{25,})$/i,
-  /^(.{3,90}?)\s+constitui\s+(.{25,})$/i,
-  /^(.{3,90}?)\s+é\s+(.{25,})$/i,
-  /^(.{3,90}?)\s+são\s+(.{25,})$/i
- ];
  extracted.pages.forEach(p=>{
-  const pieces=p.text.replace(/\s+/g," ").split(/(?<=[.!?])\s+(?=[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ0-9])/);
-  pieces.forEach(piece=>{
-   const sentence=piece.replace(/^\s*(?:[-•▪]\s*)?/,"").replace(/\s+/g," ").trim().replace(/[.!?]+$/,"");
-   if(sentence.length<45||sentence.length>360)return;
-   let match=null;for(const pattern of patterns){match=sentence.match(pattern);if(match)break;}
-   if(match)add(match[1],match[2],p.page);
+  const chunks=p.text.replace(/\s+/g," ").split(/(?<=[.!?])\s*(?=[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ0-9])/).map(s=>s.trim()).filter(Boolean);
+  chunks.forEach(chunk=>{
+   let m;
+   // A heading followed by "Nesta função..." is a reliable title-to-activity relation.
+   m=chunk.match(/^(.{3,75}?)\s+(?:nesta|nessa)\s+função\s+(.{12,})$/i);
+   if(m){
+    const activity=m[2].replace(/^(?:a biblioteca|o bibliotecário|a unidade|o setor|a instituição)\s+/i,"");
+    const action=activity.replace(/^(?:realiza|realizam|executa|executam|faz|fazem|promove|promovem|oferece|oferecem|presta|prestam)\s+/i,"");
+    add(m[1],activity,p.page,"function","Qual função da biblioteca realiza esta atividade: "+action+"?");
+    return;
+   }
+   // Service/function headings followed by a service description.
+   m=chunk.match(/^(.{3,75}?)\s+No\s+serviço\s+de\s+\1?\s*(?:são|é|se)\s+(.{12,})$/i);
+   if(m){
+    const task=m[2].replace(/^(?:realizadas?|prestados?|oferecidos?)\s+/i,"");
+    add(m[1],m[2],p.page,"service","Qual serviço da biblioteca está relacionado a "+task+"?");
+    return;
+   }
+   m=chunk.match(/^(.{3,75}?)\s+No\s+serviço\s+de\s+([A-ZÁÀÂÃÉÊÔÕÚÇ][\p{L}\s-]{2,50}?)\s+(?:são|é)\s+(.{12,})$/iu);
+   if(m){
+    const title=(m[1]+" "+m[2]).trim();
+    const task=m[3].replace(/^(?:realizadas?|prestados?|oferecidos?)\s+/i,"");
+    add(title,m[3],p.page,"service","Qual serviço da biblioteca está relacionado a "+task+"?");
+    return;
+   }
+   // Common definition patterns: "X consiste em...", "X é definido como...".
+   const patterns=[
+    /^(.{3,75}?)\s+é definido como\s+(.{18,})$/i,
+    /^(.{3,75}?)\s+é definida como\s+(.{18,})$/i,
+    /^(.{3,75}?)\s+consiste em\s+(.{18,})$/i,
+    /^(.{3,75}?)\s+caracteriza-se por\s+(.{18,})$/i,
+    /^(.{3,75}?)\s+corresponde a\s+(.{18,})$/i
+   ];
+   for(const pattern of patterns){
+    m=chunk.match(pattern);
+    if(m){
+     add(m[1],m[2],p.page,"concept","A qual conceito corresponde esta descrição: "+m[2]+"?");
+     break;
+    }
+   }
   });
  });
- if(candidates.length<1)throw new Error("Não encontrei definições conceituais suficientes neste PDF. O gerador só cria questões quando identifica uma definição clara; não vai inventar alternativas para preencher a quantidade.");
+ if(!candidates.length)throw new Error("Não encontrei no PDF definições ou relações claras entre conceitos e atividades. Não vou transformar parágrafos aleatórios em alternativas. Tente outro material textual ou use uma questão que já esteja organizada no PDF.");
  const count=Number(settings.count),format=settings.format||"mixed",difficulty=settings.difficulty||"mixed";
  const ranked=quizShuffle(candidates).sort((a,b)=>difficulty==="easy"?a.weight-b.weight:difficulty==="hard"?b.weight-a.weight:0);
  const questions=[],used=new Set();
- const possibleDistractors=answer=>candidates.filter(other=>other!==answer&&!used.has(normalizeQuizAnswer(other.term))&&answer.termWords.some(word=>other.termWords.includes(word)));
  for(const answer of ranked){
   if(questions.length>=count)break;
-  const distractors=possibleDistractors(answer),useMultiple=distractors.length>=3&&(format==="mixed"||format==="single_select");
+  const distractors=candidates.filter(other=>other!==answer&&other.kind===answer.kind&&!used.has(normalizeQuizAnswer(other.term))&&other.termWords.some(word=>answer.termWords.includes(word)));
   used.add(normalizeQuizAnswer(answer.term));
-  if(useMultiple){
-   const options=quizShuffle([answer,...quizShuffle(distractors).slice(0,3)]).map((item,i)=>({value:String.fromCharCode(65+i),label:item.term,feedback:item===answer?"O conceito corresponde à definição apresentada no material.":"Esse conceito aparece no PDF, mas não corresponde à definição apresentada nesta questão."}));
-   questions.push({key:answer.page+"|"+answer.term,prompt:"O material apresenta a seguinte definição: “"+answer.definition+"”. A qual conceito ela corresponde?",type:"single_select",options,correctValues:[options.find(o=>o.label===answer.term).value],explanation:"A definição corresponde a “"+answer.term+"”, conforme o trecho extraído da página "+answer.page+": “"+answer.term+" — "+answer.definition+"”.",pageReference:"página "+answer.page});
+  const makeOptions=format!=="short_answer"&&distractors.length>=3;
+  if(makeOptions){
+   const options=quizShuffle([answer,...quizShuffle(distractors).slice(0,3)]).map((item,index)=>({
+    value:String.fromCharCode(65+index),label:item.term,
+    feedback:item===answer?"Este conceito corresponde à descrição do material.":"O conceito aparece no material, mas não corresponde à descrição desta questão."
+   }));
+   questions.push({key:answer.page+"|"+answer.term,prompt:answer.prompt,type:"single_select",options,correctValues:[options.find(o=>o.label===answer.term).value],explanation:"Resposta: "+answer.term+". O material relaciona esse conceito à atividade descrita na página "+answer.page+".",pageReference:"página "+answer.page});
   }else{
-   questions.push({key:answer.page+"|"+answer.term,prompt:"Qual conceito é definido pelo trecho a seguir? “"+answer.definition+"”",type:"short_answer",options:[],answerText:answer.term,correctValues:[],explanation:"Resposta esperada: “"+answer.term+"”. O material apresenta essa definição na página "+answer.page+".",pageReference:"página "+answer.page});
+   questions.push({key:answer.page+"|"+answer.term,prompt:answer.prompt,type:"short_answer",options:[],answerText:answer.term,correctValues:[],explanation:"Resposta esperada: "+answer.term+". O material relaciona esse conceito à atividade descrita na página "+answer.page+".",pageReference:"página "+answer.page});
   }
  }
- if(!questions.length)throw new Error("Não foi possível formar questões confiáveis com as definições encontradas neste PDF.");
- return {title:"Quiz — "+sourceName,sourceName,questions,generatedLocally:true,quizMode:"concept-definitions",requestedCount:count};
+ return {title:"Quiz — "+sourceName,sourceName,questions,generatedLocally:true,quizMode:"grounded-questions",requestedCount:count};
 }
 function renderQuiz(){
  const pdfs=data.pdfs||[];
