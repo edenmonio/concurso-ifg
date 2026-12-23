@@ -1382,58 +1382,50 @@ async function extractPdfText(blob,onProgress){
  return {pages,text:all.trim(),pageCount:pdf.numPages};
 }
 function buildLocalQuiz(extracted,settings,sourceName){
- const pageSentences=[];
- extracted.pages.forEach(p=>p.text.split(/(?<=[.!?])\s+(?=[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ0-9])/).map(x=>x.trim()).filter(x=>x.length>=55&&x.length<=650).forEach(sentence=>pageSentences.push({text:sentence,page:p.page})));
- if(pageSentences.length<4)throw new Error("Não encontrei texto suficiente para montar questões. Se o PDF for escaneado como imagem, será necessário aplicar OCR antes.");
- const frequency={};pageSentences.forEach(s=>quizWords(s.text).forEach(w=>frequency[w]=(frequency[w]||0)+1));
- const terms=Object.keys(frequency).filter(w=>w.length>=6).sort((x,y)=>frequency[y]-frequency[x]);
- const candidates=pageSentences.map(s=>{
-  const words=[...new Set(quizWords(s.text))];
-  const ranked=words.map(w=>({word:w,score:(frequency[w]||0)*2+(s.text.match(new RegExp("\\b"+w+"\\b","gi"))||[]).length*3+(new RegExp("\\b"+w[0].toUpperCase()+w.slice(1)+"\\b").test(s.text)?2:0)})).sort((x,y)=>y.score-x.score);
-  return {...s,terms:ranked.map(x=>x.word)};
- }).filter(s=>s.terms.length>=3);
- if(candidates.length<4||terms.length<6)throw new Error("O texto foi extraído, mas tem poucos conceitos distintos para gerar um quiz confiável. Tente outro PDF ou um material com mais conteúdo textual.");
- const count=Number(settings.count),format=settings.format,difficulty=settings.difficulty;
- const chosen=quizShuffle(candidates).slice(0,Math.min(count*3,candidates.length));
- const questions=[],used=new Set();
- const add=(q)=>{if(!used.has(q.key)){used.add(q.key);questions.push(q);}};
- const distractorsFor=(correct,local)=>quizShuffle([...new Set([...local,...terms])].filter(w=>w!==correct&&w.length>=5)).slice(0,3);
- for(const s of chosen){
+ const sentences=[];
+ extracted.pages.forEach(p=>{
+  p.text.split(/(?<=[.!?])\s+(?=[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ0-9])/)
+   .map(x=>x.replace(/\s+/g," ").trim())
+   .filter(x=>x.length>=65&&x.length<=420&&quizWords(x).length>=9)
+   .forEach(text=>sentences.push({text,page:p.page}));
+ });
+ const normalized=new Set();
+ const unique=sentences.filter(s=>{
+  const key=s.text.toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]/g,"").slice(0,100);
+  if(normalized.has(key))return false;normalized.add(key);return true;
+ });
+ if(unique.length<5)throw new Error("O PDF não tem frases textuais suficientes para montar questões com alternativas coerentes. Materiais escaneados também precisam de OCR.");
+ const count=Number(settings.count),questions=[],used=new Set();
+ const similarity=(a,b)=>{
+  const A=new Set(quizWords(a)),B=new Set(quizWords(b));
+  let overlap=0;A.forEach(w=>{if(B.has(w))overlap++;});
+  return overlap/Math.max(1,Math.min(A.size,B.size));
+ };
+ const pool=quizShuffle(unique);
+ for(const answer of pool){
   if(questions.length>=count)break;
-  const available=s.terms.filter(w=>distractorsFor(w,s.terms).length>=3);
-  if(!available.length)continue;
-  const target=available[Math.floor(Math.random()*Math.min(available.length,difficulty==="hard"?3:available.length))];
-  const distractors=distractorsFor(target,s.terms);
+  const distractors=unique.filter(x=>x!==answer&&!used.has(x.text)&&similarity(answer.text,x.text)>=0.08)
+   .sort((a,b)=>similarity(answer.text,b.text)-similarity(answer.text,a.text)).slice(0,12);
   if(distractors.length<3)continue;
-  const type=format==="mixed"?(["single_select","single_select","true_false","multi_select"][questions.length%4]):format;
-  if(type==="single_select"){
-   const prompt=s.text.replace(new RegExp("\\b"+target+"\\b","i"),"________");
-   const opts=quizShuffle([target,...distractors]).map((w,i)=>({value:String.fromCharCode(65+i),label:w,feedback:w===target?"O termo aparece no trecho original do PDF.":"Esse termo não completa corretamente o trecho extraído do PDF."}));
-   add({key:s.page+"|"+target,prompt:"Com base no trecho do PDF, complete a afirmação: "+prompt, type,options:opts,correctValues:[opts.find(o=>o.label===target).value],explanation:"O trecho original, na página "+s.page+", apresenta: “"+s.text+"”",pageReference:"página "+s.page});
-  }else if(type==="true_false"){
-   const truth=Math.random()>.5,wrong=distractors[0],statement=truth?s.text:s.text.replace(new RegExp("\\b"+target+"\\b","i"),wrong);
-   add({key:s.page+"|tf|"+target,prompt:statement,type,options:[{value:"true",label:"Certo",feedback:truth?"A afirmação corresponde ao trecho do PDF.":"A afirmação altera um termo do trecho original."},{value:"false",label:"Errado",feedback:truth?"O trecho do PDF confirma a afirmação.":"O PDF apresenta “"+target+"”, e não “"+wrong+"”."}],correctValues:[String(truth)],explanation:"Conferência com a página "+s.page+": “"+s.text+"”",pageReference:"página "+s.page});
-  }else{
-   const correctTerms=[...new Set(s.terms)].filter(w=>w!==target).slice(0,2);
-   if(correctTerms.length<2)continue;
-   const wrongTerms=distractorsFor(correctTerms[0],[...s.terms,...terms]).filter(w=>!correctTerms.includes(w)).slice(0,2);
-   if(wrongTerms.length<2)continue;
-   const opts=quizShuffle([...correctTerms,...wrongTerms]).map((w,i)=>({value:String.fromCharCode(65+i),label:w,feedback:correctTerms.includes(w)?"O termo aparece no trecho selecionado do PDF.":"Esse termo não aparece no trecho usado como referência."}));
-   add({key:s.page+"|multi|"+correctTerms.join("-"),prompt:"Selecione os dois termos que aparecem neste trecho do PDF: “"+s.text.slice(0,230)+(s.text.length>230?"…":"")+"”",type,options:opts,correctValues:opts.filter(o=>correctTerms.includes(o.label)).map(o=>o.value),explanation:"Trecho extraído da página "+s.page+": “"+s.text+"”",pageReference:"página "+s.page});
-  }
+  const selected=quizShuffle(distractors).slice(0,3);
+  const options=quizShuffle([answer,...selected]).map((x,i)=>({
+   value:String.fromCharCode(65+i),
+   label:x.text,
+   feedback:x===answer?"Esta afirmação está transcrita do material.":"Esta afirmação também foi extraída do PDF, mas pertence a outro trecho; confira a página indicada na explicação."
+  }));
+  used.add(answer.text);
+  questions.push({
+   key:answer.page+"|"+answer.text,
+   prompt:"Qual das afirmações abaixo corresponde ao trecho do material indicado como resposta?",
+   type:"single_select",
+   options,
+   correctValues:[options.find(o=>o.label===answer.text).value],
+   explanation:"A alternativa correta reproduz um trecho do PDF, na página "+answer.page+": “"+answer.text+"”. As demais alternativas são outros trechos do mesmo arquivo, não respostas inventadas.",
+   pageReference:"página "+answer.page
+  });
  }
- if(questions.length<count){
-  for(const s of quizShuffle(candidates)){
-   if(questions.length>=count)break;
-   const target=s.terms.find(w=>!used.has(s.page+"|"+w));
-   if(!target)continue;
-   const ds=distractorsFor(target,s.terms);if(ds.length<3)continue;
-   const opts=quizShuffle([target,...ds]).map((w,i)=>({value:String.fromCharCode(65+i),label:w,feedback:w===target?"O termo consta no trecho original.":"O termo não corresponde ao trecho original."}));
-   add({key:s.page+"|"+target,prompt:"Qual termo completa corretamente o trecho extraído do PDF? "+s.text.replace(new RegExp("\\b"+target+"\\b","i"),"________"),type:"single_select",options:opts,correctValues:[opts.find(o=>o.label===target).value],explanation:"Trecho original da página "+s.page+": “"+s.text+"”",pageReference:"página "+s.page});
-  }
- }
- if(!questions.length)throw new Error("Não foi possível criar questões a partir do texto deste arquivo.");
- return {title:"Quiz — "+sourceName,sourceName,questions:questions.slice(0,count),generatedLocally:true};
+ if(!questions.length)throw new Error("Não encontrei trechos suficientemente distintos para montar alternativas confiáveis. Tente um PDF mais textual ou dividido por assunto.");
+ return {title:"Quiz — "+sourceName,sourceName,questions:questions.slice(0,count),generatedLocally:true,quizMode:"literal-review"};
 }
 function renderQuiz(){
  const pdfs=data.pdfs||[];
