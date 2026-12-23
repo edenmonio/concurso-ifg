@@ -574,6 +574,10 @@ function topicActivityTotals(key){
 }
 function topicTrackerHtml(t){
  const stats=topicActivityTotals(t.key),sessions=data.sessions.filter(s=>s.topicKey===t.key),parts=(data.materialParts&&data.materialParts[t.key]||[]);
+ const [subjectId,topicIndex]=t.key.split("-"),subject=subjects.find(x=>x.id===subjectId),topic=subject&&subject.topics[Number(topicIndex)];
+ const mapped=subject&&topic?recommendedCoursesForTopic(subjectId,topic):[],courseTitles=mapped.flatMap(c=>[c.title].concat(c.legacyTitles||[]));
+ const availablePdfs=(data.pdfs||[]).filter(p=>courseTitles.includes(p.courseTitle));
+ const uploadedPdfOptions=availablePdfs.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.courseTitle)+'</option>').join("");
  const materialOptions=parts.map(p=>'<option data-kind="'+p.kind+'" value="'+esc(p.id)+'">'+(p.kind==="pdf"?"PDF":"Videoaula")+' · '+esc(p.title)+'</option>').join("");
  const partsHtml=parts.length?parts.map(part=>{
   const p=materialProgress(t.key,part),unit=part.kind==="pdf"?"páginas":"aulas";
@@ -581,7 +585,7 @@ function topicTrackerHtml(t){
  }).join(""):'<div class="empty compact-empty">Adicione aqui cada PDF ou conjunto de videoaulas deste tópico.</div>';
  const mastery=(data.mastery&&data.mastery[t.key])||"";
  return '<details class="topic-tracker" data-topic-tracker="'+t.key+'"><summary>Materiais e acompanhamento · '+parts.length+' materiais · '+sessions.length+' registros</summary>'+
- '<div class="parts-panel"><strong>Materiais deste tópico</strong><form class="part-add-form" data-part-add="'+t.key+'"><select name="kind"><option value="pdf">PDF</option><option value="video">Videoaulas</option></select><input name="title" placeholder="Nome do PDF ou conjunto de aulas"><input name="total" type="number" min="1" required placeholder="Total de páginas/aulas"><button class="mini-action" type="submit">Adicionar</button><small class="form-hint">Cadastre o nome e a quantidade de páginas/aulas para acompanhar seu avanço. O arquivo PDF pode ser anexado na aba Indicação de materiais.</small></form><div class="material-progress-list">'+partsHtml+'</div></div>'+
+ '<div class="parts-panel"><strong>Materiais deste tópico</strong><form class="part-add-form" data-part-add="'+t.key+'"><select name="kind"><option value="pdf">PDF</option><option value="video">Videoaulas</option></select>'+(availablePdfs.length?'<select name="uploadedPdfId"><option value="">Selecionar PDF anexado em Indicação de materiais (opcional)</option>'+uploadedPdfOptions+'</select>':'')+'<input name="title" placeholder="Nome do PDF ou conjunto de aulas (se não selecionar um PDF)"><input name="total" type="number" min="1" required placeholder="Total de páginas/aulas"><button class="mini-action" type="submit">Adicionar</button><small class="form-hint">'+(availablePdfs.length?'Selecione um PDF já anexado a um dos cursos indicados para este assunto e informe o total de páginas.':'Nenhum PDF anexado aos cursos indicados para este assunto. Você pode anexá-lo na aba Indicação de materiais ou cadastrar o material manualmente.')+'</small></form><div class="material-progress-list">'+partsHtml+'</div></div>'+
  '<div class="tracker-summary"><span>Páginas lidas: <b>'+stats.pages+'</b></span><span>Videoaulas: <b>'+stats.videos+'</b></span><span>Questões: <b>'+stats.questions+'</b> ('+stats.correct+' acertos)</span><span>Tempo: <b>'+formatStudyDuration(stats.minutes)+'</b></span></div>'+
  '<form class="activity-form" data-topic-log="'+t.key+'"><input type="hidden" name="topicKey" value="'+t.key+'"><strong>Registrar o que você fez hoje</strong><div class="activity-grid">'+
  '<div class="field"><label>Atividade</label><select name="activityType"><option value="reading">Leitura de PDF</option><option value="video">Videoaula</option><option value="questions">Questões</option><option value="review">Revisão / resumo</option></select></div>'+
@@ -1036,9 +1040,11 @@ function bindTopicTrackers(){
  document.querySelectorAll("[data-part-add]").forEach(form=>form.addEventListener("submit",e=>{
   e.preventDefault();const fd=new FormData(form),key=form.dataset.partAdd,total=Number(fd.get("total")||0);
   data.materialParts=data.materialParts||{};data.materialParts[key]=data.materialParts[key]||[];
-  const title=(fd.get("title")||"").trim();
-  if(!title){toast("Informe o nome do material.");return;}
-  data.materialParts[key].push({id:"mat-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),kind:fd.get("kind"),title,total});
+  const selectedPdfId=(fd.get("uploadedPdfId")||"").trim(),uploadedPdf=selectedPdfId?(data.pdfs||[]).find(p=>p.id===selectedPdfId):null;
+  const title=(fd.get("title")||"").trim()||(uploadedPdf?uploadedPdf.name:"");
+  if(!title){toast("Selecione um PDF anexado ou informe o nome do material.");return;}
+  if(selectedPdfId&&!uploadedPdf){toast("Esse PDF não foi encontrado. Atualize a página e tente novamente.");return;}
+  data.materialParts[key].push({id:"mat-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),kind:fd.get("kind"),title,total,...(uploadedPdf?{uploadedPdfId:uploadedPdf.id}: {})});
   saveData();renderSyllabus();toast("Material adicionado ao tópico.");
  }));
  document.querySelectorAll("[data-part-remove]").forEach(b=>b.addEventListener("click",()=>{
