@@ -729,3 +729,7 @@ body{
 .quiz-short-answer{display:block;width:100%;max-width:520px;min-height:44px;margin:12px 0 4px;padding:11px 13px;border:1px solid #b8c6ce;border-radius:9px;background:#fff;color:#172d3d;font:inherit;outline:none}
 .quiz-short-answer:focus{border-color:#176b68;box-shadow:0 0 0 3px rgba(23,107,104,.12)}
 .quiz-short-answer:disabled{background:#edf3f3;color:#344955;opacity:1}
+
+/* O fundo do timer acompanha o progresso de cada duração configurada. */
+.timer-main{transition:background .8s ease,color .8s ease}
+.timer-main .timer-status{color:var(--timer-muted,#71818a)}
