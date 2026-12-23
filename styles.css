@@ -615,3 +615,17 @@ body{
 @media(max-width:600px){
  #viewRoot .notebook-export-row{align-items:flex-start;flex-direction:column}
 }
+
+
+/* PDFs também podem ser anexados diretamente na aba Indicação de materiais */
+.material-course-card{display:grid;gap:5px;padding:9px 0;border-top:1px solid #e5ebf1}
+.material-course-card:first-child{border-top:0}
+.material-course-card>small{display:block}
+.material-pdf-tools{display:grid;gap:7px;margin-top:5px;padding:8px 9px;background:#f8fafc;border:1px solid #e3eaf1;border-radius:8px}
+.material-pdf-upload{display:inline-flex;align-items:center;justify-content:center;justify-self:start;gap:6px;padding:7px 10px;border:1px solid #cbd9e8;border-radius:7px;background:#fff;color:#315d8e;font-size:11px;font-weight:750;cursor:pointer}
+.material-pdf-upload:hover{background:#edf4fb}
+.material-pdf-upload input{display:none}
+.material-pdf-list{display:grid;gap:6px}
+.material-pdf-list>small{color:#8190a0;font-size:10px}
+.material-pdf-list .pdf-item{background:#fff;border:1px solid #e5ebf1}
+@media(max-width:650px){.material-pdf-list .pdf-item{align-items:flex-start;flex-direction:column}.material-pdf-list .pdf-item>span:last-child{align-self:flex-end}}
