@@ -1391,7 +1391,7 @@ function buildLocalQuiz(extracted,settings,sourceName){
  const add=(rawTerm,rawDefinition,page)=>{
   const term=cleanTerm(rawTerm),definition=String(rawDefinition||"").replace(/\s+/g," ").replace(/^[,;:–—-]\s*/,"").replace(/[;]\s*$/,"").trim();
   const termWords=quizWords(term).filter(w=>!stop.has(w)),defWords=quizWords(definition).filter(w=>!stop.has(w));
-  if(term.length<4||term.length>85||termWords.length<1||termWords.length>6||defWords.length<6||defWords.length>34||definition.length<35||definition.length>260)return;
+  if(term.length<4||term.length>85||termWords.length<1||termWords.length>6||defWords.length<2||defWords.length>34||definition.length<20||definition.length>260)return;
   if(/[?]$/.test(definition)||/^(?:ver|vide|cf\.?|conforme|segundo o autor)/i.test(definition))return;
   const key=normalizeQuizAnswer(term);if(!key||seen.has(key))return;
   seen.add(key);candidates.push({term,definition,page,termWords:[...new Set(termWords)],weight:defWords.length});
@@ -1410,7 +1410,7 @@ function buildLocalQuiz(extracted,settings,sourceName){
   const pieces=p.text.replace(/\s+/g," ").split(/(?<=[.!?])\s+(?=[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ0-9])/);
   pieces.forEach(piece=>{
    const sentence=piece.replace(/^\s*(?:[-•▪]\s*)?/,"").replace(/\s+/g," ").trim().replace(/[.!?]+$/,"");
-   if(sentence.length<55||sentence.length>360)return;
+   if(sentence.length<45||sentence.length>360)return;
    let match=null;for(const pattern of patterns){match=sentence.match(pattern);if(match)break;}
    if(match)add(match[1],match[2],p.page);
   });
@@ -1436,13 +1436,13 @@ function buildLocalQuiz(extracted,settings,sourceName){
 }
 function renderQuiz(){
  const pdfs=data.pdfs||[];
- let h=headerSection("Quiz","Crie questões de revisão usando o texto dos PDFs que você já anexou. A leitura e a montagem acontecem no seu navegador, sem IA ou créditos.");
+ let h=headerSection("Quiz","Crie questões conceituais a partir de definições identificadas no texto dos PDFs. A leitura e a montagem acontecem no seu navegador, sem IA ou créditos.");
  h+='<section class="quiz-builder"><div class="quiz-builder-head"><div><span class="metric-label">REVISÃO ATIVA</span><h3>Monte seu quiz</h3><p>Escolha um PDF já anexado em Materiais. O arquivo não será enviado para nenhum servidor.</p></div><span class="pill">100% local</span></div>';
  if(!pdfs.length){h+='<div class="empty compact-empty">Você ainda não anexou PDFs na aba Materiais. Anexe um material primeiro para começar.</div></section>';document.getElementById("viewRoot").innerHTML=h;return;}
  h+='<label class="quiz-field">PDF de referência<select id="quizPdf">'+pdfs.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.courseTitle||"Material")+'</option>').join("")+'</select></label>';
  h+='<div class="quiz-settings"><label class="quiz-field">Quantidade<select id="quizCount"><option value="5">5 questões</option><option value="10" selected>10 questões</option><option value="15">15 questões</option></select></label><label class="quiz-field">Formato<select id="quizFormat"><option value="mixed">Variado (recomendado)</option><option value="single_select">Múltipla escolha (quando houver alternativas coerentes)</option><option value="short_answer">Resposta curta</option></select></label><label class="quiz-field">Dificuldade<select id="quizDifficulty"><option value="mixed">Variada</option><option value="easy">Fácil</option><option value="medium">Média</option><option value="hard">Difícil</option></select></label></div>';
  h+='<button type="button" class="primary-btn" id="generatePdfQuiz">Gerar quiz com este PDF</button><p class="quiz-note">Sem limite artificial de tamanho ou cobrança por geração. PDFs muito grandes dependem da memória disponível no navegador. PDFs digitalizados como imagem precisam de OCR e ainda não são reconhecidos nesta versão.</p><div id="quizFeedback" aria-live="polite"></div></section>';
- if(activePdfQuiz){h+='<section class="quiz-play"><div class="quiz-play-head"><div><span class="metric-label">SEU TREINO</span><h3>'+esc(activePdfQuiz.title)+'</h3><p>Fonte: '+esc(activePdfQuiz.sourceName)+' · '+(activePdfQuiz.generatedLocally?"gerado localmente":"")+'</p></div><button type="button" class="mini-action secondary" id="quizNew">Novo quiz</button></div><div id="quizQuestions">'+activePdfQuiz.questions.map((q,i)=>'<article class="quiz-question" data-question="'+i+'"><div class="quiz-question-meta">QUESTÃO '+(i+1)+' · '+(q.type==="short_answer"?"RESPOSTA CURTA":"MÚLTIPLA ESCOLHA")+(q.pageReference?' · '+esc(q.pageReference):"")+'</div><h4>'+esc(q.prompt)+'</h4>'+(q.type==="short_answer"?'<input class="quiz-short-answer" type="text" name="quiz-q-'+i+'" placeholder="Digite o conceito..." autocomplete="off">':'<div class="quiz-options">'+q.options.map(o=>'<label class="quiz-option"><input type="radio" name="quiz-q-'+i+'" value="'+esc(o.value)+'"><span>'+esc(o.label)+'</span></label>').join("")+'</div>')+<div class="quiz-question-feedback" hidden></div></article>').join("")+'</div><button type="button" class="primary-btn" id="submitPdfQuiz">Corrigir minhas respostas</button><div id="quizResult" aria-live="polite"></div></section>';}
+ if(activePdfQuiz){h+='<section class="quiz-play"><div class="quiz-play-head"><div><span class="metric-label">SEU TREINO</span><h3>'+esc(activePdfQuiz.title)+'</h3><p>Fonte: '+esc(activePdfQuiz.sourceName)+' · '+(activePdfQuiz.generatedLocally?"gerado localmente":"")+'</p></div><button type="button" class="mini-action secondary" id="quizNew">Novo quiz</button></div><div id="quizQuestions">'+activePdfQuiz.questions.map((q,i)=>'<article class="quiz-question" data-question="'+i+'"><div class="quiz-question-meta">QUESTÃO '+(i+1)+' · '+(q.type==="short_answer"?"RESPOSTA CURTA":"MÚLTIPLA ESCOLHA")+(q.pageReference?' · '+esc(q.pageReference):"")+'</div><h4>'+esc(q.prompt)+'</h4>'+(q.type==="short_answer"?'<input class="quiz-short-answer" type="text" name="quiz-q-'+i+'" placeholder="Digite o conceito..." autocomplete="off">':'<div class="quiz-options">'+q.options.map(o=>'<label class="quiz-option"><input type="radio" name="quiz-q-'+i+'" value="'+esc(o.value)+'"><span>'+esc(o.label)+'</span></label>').join("")+'</div>')+'<div class="quiz-question-feedback" hidden></div>'</article>').join("")+'</div><button type="button" class="primary-btn" id="submitPdfQuiz">Corrigir minhas respostas</button><div id="quizResult" aria-live="polite"></div></section>';}
  document.getElementById("viewRoot").innerHTML=h;
  document.getElementById("generatePdfQuiz").addEventListener("click",async()=>{
   const button=document.getElementById("generatePdfQuiz"),feedback=document.getElementById("quizFeedback"),selected=(data.pdfs||[]).find(p=>p.id===document.getElementById("quizPdf").value);
