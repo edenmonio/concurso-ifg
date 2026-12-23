@@ -597,7 +597,7 @@ function topicTrackerHtml(t){
  '<div class="field activity-reading"><label>Página inicial</label><input name="pageStart" type="number" min="1" placeholder="Ex.: 36"></div>'+
  '<div class="field activity-reading"><label>Página final</label><input name="pageEnd" type="number" min="1" placeholder="Ex.: 45"></div>'+
  '<div class="field activity-video" hidden><label>Módulo / aula assistida</label><input name="videoLesson" placeholder="Ex.: Módulo 6 · Aula 6.1 — Indexação"></div>'+
- '<div class="field activity-video" hidden><label>Videoaulas concluídas</label><input name="videosDone" type="number" min="1" value="1"></div>'+
+
  '<div class="field activity-questions" hidden><label>Questões resolvidas</label><input name="total" type="number" min="0" placeholder="Ex.: 20"></div>'+
  '<div class="field activity-questions" hidden><label>Acertos</label><input name="correct" type="number" min="0" placeholder="Ex.: 15"></div>'+
  '<details class="tracker-extra"><summary>Informações complementares (opcional)</summary><div class="activity-grid">'+
@@ -1082,8 +1082,7 @@ function bindTopicTrackers(){
    }
    if(kind==="video"){
     if(!s.lesson){toast("Informe o módulo ou a aula assistida.");return;}
-    s.videosDone=Number(fd.get("videosDone")||1);
-    if(!s.videosDone||s.videosDone<1){toast("Informe quantas videoaulas concluiu nesta sessão.");return;}
+    s.videosDone=1;
    }
    data.sessions.push(s);
    if(kind==="review"){
