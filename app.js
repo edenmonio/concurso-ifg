@@ -1018,7 +1018,7 @@ function renderSyllabus(){
    const key=topicKey(s.id,i),done=!!data.checks[key],mapped=recommendedCoursesForTopic(s.id,t),parts=(data.materialParts&&data.materialParts[key]||[]);
    const status=topicStatus(key);
    html+='<div class="syllabus-topic"><label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+esc(t)+'</span></label><div class="syllabus-topic-meta"><span class="topic-status status-'+status.toLowerCase().replace(" ","-")+'">'+status+'</span><button type="button" class="mini-action secondary" data-open-topic="'+key+'">Acompanhar</button></div>';
-   if(mapped.length)html+='<div class="course-map"><b>Curso sugerido:</b> '+mapped.map(c=>{const mods=relatedCourseModules(c,t);return '<div><strong>'+esc(c.title)+'</strong> — '+esc(c.teacher)+' · '+esc(c.type)+' · '+esc(c.stage)+(mods.length?'<small><strong>Módulo(s):</strong> '+mods.map(esc).join(' | ')+'</small>':'')+'</div>';}).join("")+'</div>';
+   if(mapped.length)html+='<div class="course-map"><b>Curso sugerido:</b> '+mapped.map(c=>{const mods=relatedCourseModules(c,t);return '<div><strong>'+esc(c.title)+'</strong> — '+esc(c.teacher)+' · '+esc(c.type)+' · '+esc(c.stage)+(mods.length?'<small><strong>Módulo(s):</strong> '+mods.map(esc).join(' | ')+'</small>':'<small><strong>Módulo:</strong> não identificado no índice cadastrado</small>')+'</div>';}).join("")+'</div>';
    html+=topicTrackerHtml({key,title:t})+'</div>';
   });html+='</div>';
  });html+='</div>';
@@ -1185,6 +1185,7 @@ function recommendedCoursesForTopic(sid,topic){
  if(sid==="esp"){
   mainId="biblioteconomia-ifg";
   if(has("index","representação temática","linguagens documentárias","tesauro","política de indexação")) add("ufs-biblioteconomia","Complementa representação temática, indexação, política e linguagens de indexação.");
+  if(has("fontes","eletrônicas","ciência, tecnologia","inovação","análise documentária")) add("ufg-biblioteconomia","Complementa fontes de informação e análise documentária; consulte os módulos indicados no índice.");
   if(has("index","descritor","cabeçalho","vocabulário controlado","tesauro","resumo","ontologia","taxonomia","representação descritiva","representação temática","catalogação","aacr2")) add("lagoa-biblioteconomia","Complementa indexação, vocabulários, tesauros, resumos e representação descritiva/temática.");
   if(has("organização","representação","index","serviços","gestão","planejamento","biblioteca","catalogação","sistemas")) add("ufg-biblioteconomia","Curso complementar de Biblioteconomia; o resumo cadastrado cobre organização, representação, indexação, serviços e gestão.");
   if(has("biblioteconomia","ciência da informação","organização","tratamento","fontes","sistemas","biblioteca","serviços")) add("suframa-biblioteconomia","Curso complementar de Biblioteconomia; o resumo cadastrado cobre organização/tratamento, fontes e serviços.");
@@ -1250,8 +1251,13 @@ function relatedCourseModules(course,topic){
    [/planejamento|administração|gestão|organização de bibliotecas|unidade de informação|funções administrativas/,[3]],
    [/biblioteca universitária|bibliotecas universitárias|critérios do mec/,[4]],
    [/desenvolvimento de coleções|coleções|seleção|aquisição|desbastamento|avaliação de acervo/,[5]],
-   [/indexação|representação temática|linguagens documentárias|tesauro|vocabulário controlado|política de indexação|resumos/,[6]],
+   [/indexação|representação temática|linguagens documentárias|tesauro|vocabulário controlado|política de indexação|resumos|análise documentária|operações documentárias/,[6]],
    [/catalogação|representação descritiva|aacr2|descrição bibliográfica|pontos de acesso|dados de localização/,[7,8,9]],
+   [/nbr\\s*6023|6023|referências bibliográficas/,[15]],
+   [/nbr\\s*6028|6028|resumo informativo|resumo indicativo/,[16]],
+   [/nbr\\s*6029|6029/,[17]],
+   [/nbr\\s*10520|10520|citações/,[18]],
+   [/nbr\\s*14724|14724|trabalhos acadêmicos|trabalho acadêmico|normas abnt|normas técnicas/,[15,16,17,18,19]],
    [/marc\\s*21|formato marc/,[10]],
    [/classificação|cdd|classificação decimal de dewey/,[11]],
    [/biblioteca digital|metadados/,[12]],
