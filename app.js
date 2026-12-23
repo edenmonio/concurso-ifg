@@ -1243,15 +1243,15 @@ function relatedCourseModules(course,topic){
  if(course.id==="ufg-biblioteconomia"){
   const map=[
    [/planejamento|administração|gestão|organização de bibliotecas|unidade de informação/,[2]],
-   [/fontes de informação|fontes primárias|fontes secundárias|bibliografias|suportes de informação/,[3]],
+   [/fontes de informação|fontes primárias|fontes secundárias|fontes eletrônicas|bibliografias|suportes de informação/,[3]],
    [/desenvolvimento de coleções|coleções|seleção|aquisição|desbastamento|avaliação de acervo/,[4]],
    [/automação|interoperabilidade|conversão retrospectiva|iso 2709|z39\.50|bases de dados|banco de dados|opac|gerenciamento eletrônico|ged|worldcat|linguagens de marcação/,[5,6]],
    [/biblioteca digital|metadados/,[7]],
-   [/indexação|representação temática|linguagens documentárias|tesauro|vocabulário controlado|política de indexação|resumos/,[8]],
+   [/indexação|representação temática|linguagens documentárias|tesauro|vocabulário controlado|política de indexação|resumos|análise documentária/,[8]],
    [/serviço de referência|referência virtual|disseminação seletiva|dsi|levantamento bibliográfico|atendimento e treinamento de usuários/,[9]],
    [/classificação|cdd|cdu|cutter|pha|cddir|facetada/,[10]],
    [/catalogação|aacr2|representação descritiva|marc 21|pontos de acesso|descrição bibliográfica/,[11,12,13,14,15,16]],
-   [/nbr|normas técnicas|normas de documentação|6023|6027|6028|6032|6034|10520|12676/,[17,18,19]],
+   [/nbr|abnt|normas técnicas|normas de documentação|6023|6027|6028|6032|6034|10520|12676/,[17,18,19]],
    [/centros de documentação|serviços de informação|unidades informacionais|qualidade de serviços/,[20]],
    [/redes de informação|sistemas de informação|compartilhamento de recursos|cooperação bibliotecária/,[21]],
    [/controle bibliográfico|isbn|issn/,[22]],
@@ -1264,8 +1264,8 @@ function relatedCourseModules(course,topic){
    [/competência informacional|competências em informação|mediação da informação|busca e recuperação da informação/,[29]],
    [/biblioteconomia|ciência da informação|documentação|cinco leis|estudos métricos/,[1]]
   ];
-  const found=map.find(([re])=>re.test(t));
-  return found?found[1].map(n=>course.chapters[n-1]).filter(Boolean):[];
+  const nums=[...new Set(map.filter(([re])=>re.test(t)).flatMap(([,ns])=>ns))].sort((a,b)=>a-b);
+  return nums.map(n=>course.chapters[n-1]).filter(Boolean);
  }
  const rules=[
   {test:/planejamento|administração|gestão|unidade de informação/,terms:/organização e administração de bibliotecas|gestão de bibliotecas/},
