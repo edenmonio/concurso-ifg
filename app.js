@@ -734,11 +734,7 @@ function timerReset(){
 }
 function bindGlobalTimer(){
  const open=document.getElementById("globalTimerOpen");
- if(open)open.addEventListener("click",()=>{
-  currentView="planning";
-  planningTab="timer";
-  render();
- });
+ if(open)open.addEventListener("click",openTimerPip);
  timerDisplay();
 }
 function timerRecordStudy(){
