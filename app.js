@@ -1212,14 +1212,30 @@ function renderWeeklyStudyReport(){
 function renderPerformance(){const stats=subjects.map(s=>{const rows=data.sessions.filter(x=>x.subject===s.id);const n=k=>rows.reduce((a,x)=>a+(Number(x[k])||0),0);const pages=s.topics.reduce((a,t,i)=>a+topicActivityTotals(topicKey(s.id,i)).pages,0),q=n("total"),correct=n("correct");return {name:s.name,minutes:n("minutes"),pages,videos:n("videosDone"),q,correct,accuracy:pct(correct,q)};});const q=totalQuestions(),correct=correctQuestions(),minutes=totalHours()*60;let h=studyTabsHtml()+headerSection("Desempenho","Acompanhe horas líquidas, páginas, videoaulas e aproveitamento em questões.");h+='<div class="grid metrics"><div class="card"><div class="metric-label">TEMPO LÍQUIDO</div><div class="metric-value">'+formatStudyDuration(minutes)+'</div></div><div class="card"><div class="metric-label">PÁGINAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.pages,0)+'</div></div><div class="card"><div class="metric-label">VIDEOAULAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.videos,0)+'</div></div><div class="card"><div class="metric-label">APROVEITAMENTO</div><div class="metric-value">'+pct(correct,q)+'%</div><div class="metric-note">'+correct+' de '+q+' questões</div></div></div>'+renderWeeklyStudyReport()+'<div class="table-wrap"><table class="data-table"><thead><tr><th>Disciplina</th><th>Tempo líquido</th><th>Páginas</th><th>Vídeos</th><th>Questões</th><th>Acertos</th><th>Aproveitamento</th></tr></thead><tbody>'+stats.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+formatStudyDuration(x.minutes)+'</td><td>'+x.pages+'</td><td>'+x.videos+'</td><td>'+x.q+'</td><td>'+x.correct+'</td><td>'+x.accuracy+'%</td></tr>').join("")+'</tbody></table></div>';const dates=[...new Set(data.sessions.map(s=>s.date))].sort().reverse();h+=headerSection("Histórico por dia","Constância e volume de estudo.");h+='<div class="records">'+(dates.length?dates.map(d=>{const rows=data.sessions.filter(s=>s.date===d),m=rows.reduce((a,x)=>a+(Number(x.minutes)||0),0);return '<article class="record"><div><strong>'+d.split("-").reverse().join("/")+'</strong><p>'+rows.length+' sessão(ões) · '+m+' min líquidos · '+rows.reduce((a,x)=>a+(Number(x.total)||0),0)+' questões</p></div></article>';}).join(""):'<div class="empty">Seus indicadores aparecerão depois dos primeiros registros.</div>')+'</div>';document.getElementById("viewRoot").innerHTML=h;}
 
 
+function relatedCourseModules(course,topic){
+ const t=String(topic||"").toLocaleLowerCase("pt-BR");
+ const rules=[
+  {test:/planejamento|administração|gestão|unidade de informação/,terms:/organização e administração de bibliotecas|gestão de bibliotecas/},
+  {test:/desenvolvimento de coleções|coleções|seleção|aquisição/,terms:/desenvolvimento de coleções/},
+  {test:/catalogação|aacr2|representação descritiva|marc 21|pontos de acesso/,terms:/catalogação|representação descritiva|marc 21|pontos de acesso/},
+  {test:/indexação|representação temática|linguagens documentárias|tesauro|vocabulário controlado|política de indexação/,terms:/indexação|representação temática|linguagens de indexação|política de indexação/},
+  {test:/biblioteca digital|bibliotecas digitais|biblioteca virtual/,terms:/biblioteca digital/},
+  {test:/sistemas de informação|redes de informação|portais/,terms:/sistemas e redes de informação/},
+  {test:/isbn|issn|controle bibliográfico/,terms:/controle bibliográfico|isbn/},
+  {test:/biblioteconomia|ciência da informação|aspectos teórico-conceituais/,terms:/biblioteconomia e ciência da informação/}
+ ];
+ const rule=rules.find(x=>x.test.test(t));
+ if(!rule)return [];
+ return (course.chapters||[]).filter(ch=>rule.terms.test(ch));
+}
 function renderMaterials(){
- let h=headerSection("Indicação de materiais","Mapa tópico por tópico: mostra o curso principal e os complementares pertinentes. A aula, o módulo ou a página exata só aparece quando o índice/PDF do curso tiver sido conferido.");
+ let h=headerSection("Indicação de materiais","Mapa tópico por tópico: mostra o curso principal e os complementares pertinentes, com o módulo/assunto correspondente quando identificado no conteúdo cadastrado. Numeração de módulo, aula e página só será exibida quando conferida no índice/PDF do curso.");
  h+='<div class="filters"><button class="filter-btn '+(selectedSubject==="all"?"active":"")+'" data-material-filter="all">Todas</button>'+subjects.map(s=>'<button class="filter-btn" data-material-filter="'+s.id+'">'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</button>').join("")+'</div>';
  subjects.filter(s=>selectedSubject==="all"||selectedSubject===s.id).forEach(s=>{
   h+='<section class="subject-card"><div class="subject-card-head"><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.weight)+'</p></div><span class="pill">'+s.topics.length+' conteúdos</span></div>';
   s.topics.forEach((topic,i)=>{
    const mapped=recommendedCoursesForTopic(s.id,topic),main=mapped.find(c=>c.type==="Principal"),extras=mapped.filter(c=>c.type!=="Principal"),parts=(data.materialParts&&data.materialParts[topicKey(s.id,i)]||[]);
-   const card=c=>'<div><span class="pill">'+c.type+'</span> <strong>'+esc(c.title)+'</strong><small>'+esc(c.teacher)+' · '+esc(c.stage)+'</small><small>'+esc(c.reason)+'</small><small>'+esc(c.indexNote)+'</small></div>';
+   const card=c=>{const modules=relatedCourseModules(c,topic);return '<div><span class="pill">'+c.type+'</span> <strong>'+esc(c.title)+'</strong><small>'+esc(c.teacher)+' · '+esc(c.stage)+'</small>'+(modules.length?'<small><strong>Módulo/assunto relacionado:</strong> '+modules.map(esc).join(' · ')+'</small>':'<small><strong>Módulo:</strong> conferir no índice do curso</small>')+'<small>'+esc(c.reason)+'</small><small>'+esc(c.indexNote)+'</small></div>';};
    h+='<article class="syllabus-topic"><b>'+esc(topic)+'</b><div class="course-map">'+(main?card(main):'<div class="empty compact-empty">Nenhum curso principal cadastrado para esta disciplina.</div>')+(extras.length?extras.map(card).join(""):'<div class="small-note">Sem curso complementar específico mapeado para este tópico.</div>')+'</div><div class="syllabus-topic-meta"><span class="topic-status">'+(parts.length?parts.length+" material(is) registrado(s)":"Aula exata a conferir no índice")+'</span><button type="button" class="mini-action secondary" data-material-topic="'+topicKey(s.id,i)+'">Abrir no edital</button></div></article>';
   });
   h+='</section>';
