@@ -134,14 +134,40 @@ const courses = [
   "legacyTitles": [
    "Conhecimentos Específicos para UFG (Bibliotecário-Documentalista)"
   ],
+  "estimatedReading": "58h 08min",
+  "videoTime": "86h 12min",
   "chapters": [
-   "Organização da informação",
-   "Representação descritiva e temática",
-   "Indexação",
-   "Serviços de bibliotecas",
-   "Gestão de bibliotecas"
+   "1 — Biblioteconomia e CI: História das Bibliotecas (1.1), Bibliografia (1.2), Biblioteconomia (1.3), Documentação (1.4), Ciência da Informação (1.5), Cinco Leis da Biblioteconomia (1.6), Estudos Métricos da Informação (1.7).",
+   "2 — Organização e administração de bibliotecas: Noções Iniciais (2.1), Dinamização e Uso das Coleções (2.2), Atividades Administrativas (2.3), Teorias da Administração (2.4–2.5), Departamentalização (2.6), Gráficos Administrativos (2.7), Marketing da Informação (2.8), Gestão e Implementação de Projetos (2.9).",
+   "3 — Fontes de Informação: Fontes Primárias, Secundárias e Terciárias (3.1), Fontes Gerais e Especializadas (3.2), Suportes de Informação (3.3), Bibliografias (3.4).",
+   "4 — Desenvolvimento de Coleções: Políticas (4.1–4.2), Estudo da Comunidade (4.3), Seleção (4.4), Aquisição (4.5), Desbastamento (4.6), Avaliação (4.7), Documentos Digitais (4.8–4.9).",
+   "5 — Automação de Bibliotecas, Parte 1: Noções Iniciais e Softwares (5.1–5.2), Interoperabilidade (5.3), Conversão Retrospectiva (5.4), ISO 2709 (5.5), Z39.50 (5.6), Bases de Dados (5.7), Banco de Dados (5.8), Software de Gerenciamento (5.9), Editoração Eletrônica (5.10).",
+   "6 — Automação de Bibliotecas, Parte 2: OPAC (6.1), GED (6.2–6.3), Linguagens de Marcação HTML, XHTML, SGML e XML (6.4), WorldCat (6.5–6.6).",
+   "7 — Biblioteca Digital: Biblioteca Digital (7.1), Metadados (7.2).",
+   "8 — Indexação: Representação Temática (8.1), Política de Indexação (8.2), Pré e Pós-Coordenada (8.3), Resumos (8.4), Controle de Vocabulário (8.5), Linguagens Documentárias (8.6), Indexação Automática (8.7–8.8).",
+   "9 — Serviço de Referência: Tradicional (9.1), Virtual (9.2), Disseminação Seletiva da Informação — DSI (9.3).",
+   "10 — Classificação: Teoria da Classificação (10.1), CDU (10.2), CDD (10.3), Cutter e PHA (10.4), CDDir (10.5), Classificação Facetada (10.6).",
+   "11 — Representação Descritiva (Catalogação), Parte 1: Noções Iniciais (11.1), Catálogos (11.2), Catalogação Cooperativa (11.3), Descrição Bibliográfica — Regras Gerais (11.4).",
+   "12 — Representação Descritiva (Catalogação), Parte 2: Descrição Bibliográfica — Livros, Folhetos e Folhas Impressas (12.1).",
+   "13 — Representação Descritiva (Catalogação), Parte 3: Música (13.1), Gravações de Som (13.2).",
+   "14 — Representação Descritiva (Catalogação), Parte 4: Materiais Cartográficos (14.1), Filmes e Gravações de Vídeo (14.2).",
+   "15 — Representação Descritiva (Catalogação), Parte 5: Recursos Contínuos (15.1).",
+   "16 — Representação Descritiva (Catalogação), Parte 6: Pontos de Acesso e Dados de Localização (16.1).",
+   "17 — Normas Técnicas, Parte 1: NBR 6023 (17.1).",
+   "18 — Normas Técnicas, Parte 2: NBR 6027 (18.1) e NBR 6028 (18.2), conforme índice enviado.",
+   "19 — Normas Técnicas, Parte 3: NBR 6032 (19.1) e NBR 6034 (19.2), conforme índice enviado.",
+   "20 — Centros de Documentação e Serviços de Informação: Unidades Informacionais (20.1–20.3), Serviços (20.4 e 20.6), Avaliação da Qualidade (20.5 e 20.7).",
+   "21 — Redes de Informação: Sistemas de Informação (21.1), Redes de Informação (21.2).",
+   "22 — Controle Bibliográfico: Controle Bibliográfico (22.1), ISBN e ISSN.",
+   "23 — Biblioteca Escolar: Biblioteca Pública (23.1) e Biblioteca Escolar (23.2), conforme os títulos do índice enviado.",
+   "24 — Biblioteca Universitária: Biblioteca Universitária (24.1).",
+   "25 — Biblioteca Pública: Biblioteca Pública (25.1), ação cultural em biblioteca.",
+   "26 — Legislação de Biblioteconomia, Parte 1: Leis, decretos e resoluções profissionais (26.1–26.31).",
+   "27 — Estudos de Usuários: Noções Gerais (27.1), Métodos (27.2), Diferentes Épocas (27.3), Abordagens (27.4), Tipos de Usuários (27.5).",
+   "28 — Comunicação Científica: Comunicação Científica (28.1).",
+   "29 — Competência Informacional: Competência Informacional (29.1)."
   ],
-  "indexNote": "Resumo de cobertura cadastrado; consultar o índice do curso para identificar a aula exata."
+  "indexNote": "Índice completo enviado pelo usuário. Módulos e numeração dos itens principais cadastrados conforme a lista; os subitens de resumos e questões também constam no índice."
  },
  {
   "id": "suframa-biblioteconomia",
@@ -987,7 +1013,7 @@ function renderSyllabus(){
    const key=topicKey(s.id,i),done=!!data.checks[key],mapped=recommendedCoursesForTopic(s.id,t),parts=(data.materialParts&&data.materialParts[key]||[]);
    const status=topicStatus(key);
    html+='<div class="syllabus-topic"><label class="topic-check '+(done?"done":"")+'"><input type="checkbox" data-check="'+key+'" '+(done?"checked":"")+'><span>'+esc(t)+'</span></label><div class="syllabus-topic-meta"><span class="topic-status status-'+status.toLowerCase().replace(" ","-")+'">'+status+'</span><button type="button" class="mini-action secondary" data-open-topic="'+key+'">Acompanhar</button></div>';
-   if(mapped.length)html+='<div class="course-map"><b>Curso sugerido:</b> '+mapped.map(c=>esc(c.title)+" — "+esc(c.teacher)+" · "+esc(c.type)+" · "+esc(c.stage)).join(" · ")+'</div>';
+   if(mapped.length)html+='<div class="course-map"><b>Curso sugerido:</b> '+mapped.map(c=>{const mods=relatedCourseModules(c,t);return '<div><strong>'+esc(c.title)+'</strong> — '+esc(c.teacher)+' · '+esc(c.type)+' · '+esc(c.stage)+(mods.length?'<small><strong>Módulo(s):</strong> '+mods.map(esc).join(' | ')+'</small>':'')+'</div>';}).join("")+'</div>';
    html+=topicTrackerHtml({key,title:t})+'</div>';
   });html+='</div>';
  });html+='</div>';
@@ -1214,6 +1240,33 @@ function renderPerformance(){const stats=subjects.map(s=>{const rows=data.sessio
 
 function relatedCourseModules(course,topic){
  const t=String(topic||"").toLocaleLowerCase("pt-BR");
+ if(course.id==="ufg-biblioteconomia"){
+  const map=[
+   [/planejamento|administração|gestão|organização de bibliotecas|unidade de informação/,[2]],
+   [/fontes de informação|fontes primárias|fontes secundárias|bibliografias|suportes de informação/,[3]],
+   [/desenvolvimento de coleções|coleções|seleção|aquisição|desbastamento|avaliação de acervo/,[4]],
+   [/automação|interoperabilidade|conversão retrospectiva|iso 2709|z39\.50|bases de dados|banco de dados|opac|gerenciamento eletrônico|ged|worldcat|linguagens de marcação/,[5,6]],
+   [/biblioteca digital|metadados/,[7]],
+   [/indexação|representação temática|linguagens documentárias|tesauro|vocabulário controlado|política de indexação|resumos/,[8]],
+   [/serviço de referência|referência virtual|disseminação seletiva|dsi|levantamento bibliográfico|atendimento e treinamento de usuários/,[9]],
+   [/classificação|cdd|cdu|cutter|pha|cddir|facetada/,[10]],
+   [/catalogação|aacr2|representação descritiva|marc 21|pontos de acesso|descrição bibliográfica/,[11,12,13,14,15,16]],
+   [/nbr|normas técnicas|normas de documentação|6023|6027|6028|6032|6034|10520|12676/,[17,18,19]],
+   [/centros de documentação|serviços de informação|unidades informacionais|qualidade de serviços/,[20]],
+   [/redes de informação|sistemas de informação|compartilhamento de recursos|cooperação bibliotecária/,[21]],
+   [/controle bibliográfico|isbn|issn/,[22]],
+   [/biblioteca escolar/,[23]],
+   [/biblioteca universitária|critérios do mec/,[24]],
+   [/biblioteca pública|ação cultural|leitura na biblioteca/,[25]],
+   [/legislação de biblioteconomia|bibliotecário|lei nº 4\.084|lei 4\.084|lei nº 9\.674|lei 9\.674|código de ética|conselho federal de biblioteconomia/,[26]],
+   [/estudo de usuários|estudos de usuários|usuários|necessidades de informação/,[27]],
+   [/comunicação científica|orientação à pesquisa|metodologia da pesquisa|portal de periódicos/,[28]],
+   [/competência informacional|competências em informação|mediação da informação|busca e recuperação da informação/,[29]],
+   [/biblioteconomia|ciência da informação|documentação|cinco leis|estudos métricos/,[1]]
+  ];
+  const found=map.find(([re])=>re.test(t));
+  return found?found[1].map(n=>course.chapters[n-1]).filter(Boolean):[];
+ }
  const rules=[
   {test:/planejamento|administração|gestão|unidade de informação/,terms:/organização e administração de bibliotecas|gestão de bibliotecas/},
   {test:/desenvolvimento de coleções|coleções|seleção|aquisição/,terms:/desenvolvimento de coleções/},
