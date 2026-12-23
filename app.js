@@ -648,13 +648,14 @@ function timerColorTheme(){
  const palette=studyTimer.mode==="study"?["#2456a4","#eaf2ff"]:studyTimer.mode==="short"?["#e4f2e9","#e66a55"]:["#e1f1e7","#bd4655"];
  const parse=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
  const a=parse(palette[0]),b=parse(palette[1]);
+ const colorAt=position=>"rgb("+a.map((v,i)=>Math.round(v+(b[i]-v)*position)).join(",")+")";
  const rgb=a.map((v,i)=>Math.round(v+(b[i]-v)*elapsed));
  const background="rgb("+rgb.join(",")+")";
  const luminance=(rgb[0]*299+rgb[1]*587+rgb[2]*114)/1000;
  const ink=luminance>145?"#19324b":"#ffffff";
  const muted=ink==="#ffffff"?"#ffffff":"#405a70";
  const accent=studyTimer.mode==="study"?(luminance>155?"#315f9f":"#dbe9ff"):(luminance>155?"#477b68":"#fff0eb");
- const gradient="linear-gradient(135deg,"+palette[0]+" 0%,"+background+" 100%)";
+ const gradient="linear-gradient(135deg,"+colorAt(elapsed*.65)+" 0%,"+colorAt(.35+elapsed*.65)+" 100%)";
  return {background,gradient,ink,muted,accent,elapsed};
 }
 function timerPipStatus(){
