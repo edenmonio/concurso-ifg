@@ -1437,7 +1437,7 @@ function buildLocalQuiz(extracted,settings,sourceName){
 }
 function renderQuiz(){
  const pdfs=data.pdfs||[];
- let h=headerSection("Quiz dos seus PDFs","Crie questões de revisão usando o texto dos PDFs que você já anexou. A leitura e a montagem acontecem no seu navegador, sem IA ou créditos.");
+ let h=headerSection("Quiz","Crie questões de revisão usando o texto dos PDFs que você já anexou. A leitura e a montagem acontecem no seu navegador, sem IA ou créditos.");
  h+='<section class="quiz-builder"><div class="quiz-builder-head"><div><span class="metric-label">REVISÃO ATIVA</span><h3>Monte seu quiz</h3><p>Escolha um PDF já anexado em Materiais. O arquivo não será enviado para nenhum servidor.</p></div><span class="pill">100% local</span></div>';
  if(!pdfs.length){h+='<div class="empty compact-empty">Você ainda não anexou PDFs na aba Materiais. Anexe um material primeiro para começar.</div></section>';document.getElementById("viewRoot").innerHTML=h;return;}
  h+='<label class="quiz-field">PDF de referência<select id="quizPdf">'+pdfs.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.courseTitle||"Material")+'</option>').join("")+'</select></label>';
