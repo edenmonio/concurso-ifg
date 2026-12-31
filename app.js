@@ -473,7 +473,7 @@ function subjectPct(id){const s=subjects.find(x=>x.id===id);return pct(subjectDo
 function localISODate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day;}
 function parseISODate(v){const p=v.split("-").map(Number);return new Date(p[0],p[1]-1,p[2]);}
 function shiftDayType(iso){
- if(iso<"2027-01-02")return null;
+ if(iso<"2027-01-02"||iso>"2027-02-14")return null;
  if(iso==="2027-02-14")return "exam";
  const diff=Math.round((parseISODate(iso)-parseISODate("2027-01-02"))/86400000);
  if(diff%2===0)return "work";
@@ -1201,7 +1201,7 @@ function renderCalendar(){
  ensureOriginalDeadlines();
  const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth(),first=new Date(y,m,1),offset=first.getDay();
  let html=planningTabsHtml()+headerSection("Calendário de estudos","Compare os assuntos previstos com as sessões realmente registradas. O histórico real não muda quando o cronograma é reorganizado.");
- html+='<div class="calendar-toolbar"><div><button id="calPrev">‹</button> <button id="calNext">›</button> <button id="calToday">Hoje</button></div><h2>'+calendarCursor.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})+'</h2><div><button data-cal-mode="month">Mês</button> <button data-cal-mode="week">Semana</button></div></div><div class="calendar-legend"><span>🟨 Planejado</span><span>🟩 Estudado</span></div>';
+ html+='<div class="calendar-toolbar"><div><button id="calPrev">‹</button> <button id="calNext" '+(y===2027&&m>=1?'disabled':'')+'>›</button> <button id="calToday">Hoje</button></div><h2>'+calendarCursor.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})+'</h2><div><button data-cal-mode="month">Mês</button> <button data-cal-mode="week">Semana</button></div></div><div class="calendar-legend"><span>🟨 Planejado</span><span>🟩 Estudado</span></div><p class="small-note">Este calendário acompanha a preparação para a prova do IFG até 14/02/2027. A prova está marcada no próprio dia; não há novos plantões ou blocos de estudo programados depois dessa data.</p>';
  if(calendarMode==="month"){
   const cells=[],gridStart=new Date(y,m,1-offset),totalDays=new Date(y,m+1,0).getDate(),cellCount=Math.ceil((offset+totalDays)/7)*7;for(let i=0;i<cellCount;i++){const d=new Date(gridStart);d.setDate(gridStart.getDate()+i);cells.push(d);}
   html+='<div class="calendar-grid">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(x=>'<div class="calendar-weekday">'+x+'</div>').join("")+cells.map(d=>calendarDay(d,m)).join("")+'</div>';
@@ -1214,7 +1214,7 @@ function renderCalendar(){
  html+='<div class="records">'+(rows.length?rows.slice().reverse().map(s=>'<article class="record"><div><strong>'+esc(s.date)+' · '+esc(s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):s.lesson||"Estudo")+'</strong><p>'+(s.minutes||0)+' min'+(s.pageStart&&s.pageEnd?' · páginas '+s.pageStart+'–'+s.pageEnd:'')+(s.videosDone?' · '+s.videosDone+' videoaulas':'')+(s.total?' · '+s.correct+'/'+s.total+' questões':'')+'</p>'+(s.notes?'<p>'+esc(s.notes)+'</p>':'')+'</div></article>').join(""):'<div class="empty">Nenhuma sessão neste mês.</div>')+'</div>';
  document.getElementById("viewRoot").innerHTML=html;
  document.getElementById("calPrev").onclick=()=>{if(calendarMode==="month")calendarCursor.setMonth(m-1);else calendarCursor.setDate(calendarCursor.getDate()-7);renderCalendar();};
- document.getElementById("calNext").onclick=()=>{if(calendarMode==="month")calendarCursor.setMonth(m+1);else calendarCursor.setDate(calendarCursor.getDate()+7);renderCalendar();};
+ document.getElementById("calNext").onclick=()=>{if(y===2027&&m>=1)return;if(calendarMode==="month")calendarCursor.setMonth(m+1);else calendarCursor.setDate(calendarCursor.getDate()+7);renderCalendar();};
  document.getElementById("calToday").onclick=()=>{calendarCursor=new Date();renderCalendar();};
  document.querySelectorAll("[data-cal-mode]").forEach(b=>b.onclick=()=>{calendarMode=b.dataset.calMode;renderCalendar();});
 }
