@@ -482,11 +482,11 @@ function dayTaskId(item){return item.task.kind==="topic"?item.task.key:"review-"
 function dailyGoalHtml(plan){
  const today=localISODate(new Date()),items=plan.plan.filter(x=>x.date===today),status=data.dayStatus[today]||{};
  const done=Object.values(status).filter(x=>x==="done").length,missed=Object.values(status).filter(x=>x==="missed").length;
- const minutes=data.sessions.filter(s=>s.date===today).reduce((n,s)=>n+(Number(s.minutes)||0),0),goalPct=pct(Math.min(minutes,360),360);
- let html='<div class="card daily-goal"><div class="daily-goal-head"><div><div class="metric-label">META DE HOJE</div><h2 class="card-title">Seu ritmo de hoje</h2><p class="small-note">A meta considera somente minutos líquidos registrados. Pausas ficam de fora.</p></div><div class="daily-count"><strong>'+formatStudyDuration(minutes)+'</strong><span>de 6h líquidas</span></div></div>';
- if(!items.length) html+='<div class="empty">Hoje não há blocos programados. Consulte o próximo dia de estudo ou registre uma sessão no diário.</div>';
+ const goalMinutes=items.length*90,minutes=data.sessions.filter(s=>s.date===today).reduce((n,s)=>n+(Number(s.minutes)||0),0),goalPct=goalMinutes?pct(Math.min(minutes,goalMinutes),goalMinutes):0;
+ let html='<div class="card daily-goal"><div class="daily-goal-head"><div><div class="metric-label">META DE HOJE · IFG</div><h2 class="card-title">Seu ritmo de hoje</h2><p class="small-note">A meta considera apenas os blocos destinados ao IFG na agenda integrada. Pausas ficam de fora.</p></div><div class="daily-count"><strong>'+formatStudyDuration(minutes)+'</strong><span>de '+formatStudyDuration(goalMinutes)+' líquidas</span></div></div>';
+ if(!items.length) html+='<div class="empty">Hoje não há blocos do IFG programados. Consulte a agenda integrada ou registre uma sessão no diário.</div>';
  else{
-  html+='<div class="daily-progress"><span style="width:'+goalPct+'%"></span></div><div class="daily-summary">'+formatStudyDuration(minutes)+' registrados de 6h · '+formatStudyDuration(Math.max(0,360-minutes))+' restantes · '+done+'/'+items.length+' blocos marcados'+(missed?' · '+missed+' não realizados':'')+'</div><div class="daily-task-list">';
+  html+='<div class="daily-progress"><span style="width:'+goalPct+'%"></span></div><div class="daily-summary">'+formatStudyDuration(minutes)+' registrados de '+formatStudyDuration(goalMinutes)+' · '+formatStudyDuration(Math.max(0,goalMinutes-minutes))+' restantes · '+done+'/'+items.length+' blocos marcados'+(missed?' · '+missed+' não realizados':'')+'</div><div class="daily-task-list">';
   items.forEach(x=>{const id=dayTaskId(x),st=status[id]||"",t=x.task,sub=subjects.find(z=>z.id===t.subject);html+='<div class="daily-task"><div class="daily-task-info"><strong>Bloco '+x.block+' · '+esc(t.title)+'</strong><small>'+(sub?sub.name:"Revisão e questões")+' · 90 min</small></div><div class="daily-task-actions">'+(st==="done"?'<span class="status-done">Feito ✓</span>':st==="missed"?'<span class="status-late">Não realizado</span>':'<button class="mini-action" data-day-action="done" data-day-id="'+id+'" data-day-date="'+today+'">Concluí</button><button class="mini-action secondary" data-day-action="missed" data-day-id="'+id+'" data-day-date="'+today+'">Não fiz</button>')+'</div></div>';});
   html+='</div>';
  }
@@ -502,24 +502,35 @@ function allTopicQueue(){
  return queue;
 }
 function topicQueue(){return allTopicQueue().filter(t=>!data.checks[t.key]);}
+function integratedCapacitySettings(){
+ return {blocks:Math.min(4,Math.max(2,Number(data.integratedBlocksPerDay)||4)),share:Math.min(90,Math.max(50,Number(data.integratedIFGShare)||70))};
+}
 function ensureOriginalDeadlines(){
- if(data.initialDueDates&&data.studyScheduleVersion==="12x36-2027-v1")return;
- const start=parseISODate("2027-01-03"),end=parseISODate("2027-02-12"),days=studyDatesBetween(start,end);
- const slots=days.length*4,all=allTopicQueue(),reserve=Math.min(Math.floor(slots*.2),Math.max(0,slots-all.length)),studySlots=slots-reserve;
- data.initialDueDates={};
- all.forEach((t,i)=>{const pos=all.length?Math.floor(i*studySlots/all.length):0;data.initialDueDates[t.key]=days[Math.floor(pos/4)]||"2027-02-12";});
- data.studyScheduleVersion="12x36-2027-v1";saveData();
+ const {blocks,share}=integratedCapacitySettings(),version="12x36-integrated-v2-"+blocks+"-"+share;
+ if(data.initialDueDates&&data.studyScheduleVersion===version)return;
+ const next={...(data.initialDueDates||{})},queue=topicQueue();
+ queue.forEach(t=>{delete next[t.key];});
+ const schedule=buildIntegratedAssignments(blocks,share);
+ schedule.assignments.forEach((assignment,key)=>{
+  if(assignment.track==="IFG"&&assignment.task&&assignment.task.kind==="topic")next[assignment.task.key]=key.slice(0,10);
+ });
+ data.initialDueDates=next;data.studyScheduleVersion=version;saveData();
 }
 function buildDynamicPlan(){
  ensureOriginalDeadlines();
  const start=parseISODate("2027-01-03"),end=parseISODate("2027-02-12"),today=parseISODate(localISODate(new Date()));
- const first=today>start?today:start,days=studyDatesBetween(first,end),slots=days.length*4,queue=topicQueue(),todayISO=localISODate(new Date());
+ const first=today>start?today:start,queue=topicQueue(),{blocks,share}=integratedCapacitySettings();
+ const days=studyDatesBetween(first,end),schedule=buildIntegratedAssignments(blocks,share,first),plan=[];
+ days.forEach(date=>{
+  for(let b=1;b<=blocks;b++){
+   const assignment=schedule.assignments.get(date+"-"+(b-1));
+   if(assignment&&assignment.track==="IFG")plan.push({date,block:b,task:assignment.task});
+  }
+ });
+ const todayISO=localISODate(new Date());
  const overdue=queue.filter(t=>(data.initialDueDates[t.key]||"9999-12-31")<todayISO||Object.entries(data.dayStatus||{}).some(([date,status])=>date<todayISO&&status[t.key]==="missed")).length;
- const reserveSlots=Math.min(Math.floor(slots*.2),Math.max(0,slots-queue.length)),studySlots=slots-reserveSlots,topicAt={};
- queue.forEach((t,i)=>{const position=queue.length?Math.floor(i*studySlots/queue.length):0;topicAt[position]={kind:"topic",subject:t.subject,index:t.index,title:t.title,key:topicKey(t.subject,t.index)};});
- const plan=[];let slotIndex=0;
- days.forEach((date,di)=>{for(let b=0;b<4;b++,slotIndex++){let task=topicAt[slotIndex];if(!task){const phase=di>=Math.max(0,days.length-5);task={kind:"review",subject:"rev",title:phase?(b===3?"Revisão final / simulado":"Revisão dirigida e questões"):"Revisão ativa, questões e correção de erros"};}plan.push({date,block:b+1,task});}});
- return {days,slots,queue,plan,studySlots,overdue,todayTasks:plan.filter(x=>x.date===localISODate(new Date()))};
+ const topicSlots=plan.filter(x=>x.task&&x.task.kind==="topic").length;
+ return {days,slots:plan.length,queue,plan,studySlots:topicSlots,overdue,todayTasks:plan.filter(x=>x.date===todayISO),unassigned:schedule.unassigned,ifgHours:plan.length*1.5,unbHours:schedule.unbBefore*1.5,blocks,share};
 }
 function headerSection(title,desc){return '<div class="section-head"><div><h2>'+title+'</h2><p>'+desc+'</p></div></div>';}
 function renderOverview(){
@@ -873,9 +884,9 @@ function integratedWeekDates(){
  const first=parseISODate("2027-01-03");first.setDate(first.getDate()+integratedWeekOffset*7);
  return Array.from({length:7},(_,i)=>{const d=new Date(first);d.setDate(first.getDate()+i);return localISODate(d);});
 }
-function buildIntegratedAssignments(blocksPerDay,share){
+function buildIntegratedAssignments(blocksPerDay,share,startDate=parseISODate("2027-01-03")){
  const queue=topicQueue(),slots=[];
- for(let d=parseISODate("2027-01-03");d<=parseISODate("2027-02-12");d.setDate(d.getDate()+1)){
+ for(let d=new Date(startDate);d<=parseISODate("2027-02-12");d.setDate(d.getDate()+1)){
   const iso=localISODate(d);if(shiftDayType(iso)!=="study")continue;
   for(let block=1;block<=blocksPerDay;block++)slots.push({date:iso,block,key:iso+"-"+(block-1)});
  }
@@ -1245,17 +1256,19 @@ function renderReviews(){const items=reviewScheduleItems(),today=localISODate(ne
 function renderWeeklyStudyReport(){
  const today=parseISODate(localISODate(new Date())),monday=new Date(today);
  monday.setDate(today.getDate()-((today.getDay()+6)%7));
- const weeks=[];
+ const weeks=[],{blocks,share}=integratedCapacitySettings(),schedule=buildIntegratedAssignments(blocks,share);
  for(let offset=7;offset>=0;offset--){
   const start=new Date(monday);start.setDate(monday.getDate()-offset*7);
   const end=new Date(start);end.setDate(start.getDate()+6);
   const from=localISODate(start),to=localISODate(end);
   const minutes=data.sessions.filter(s=>s.date>=from&&s.date<=to).reduce((n,s)=>n+(Number(s.minutes)||0),0);
-  weeks.push({from,to,minutes,current:offset===0});
+  let target=0;
+  schedule.assignments.forEach((assignment,key)=>{const date=key.slice(0,10);if(date>=from&&date<=to&&assignment.track==="IFG")target+=90;});
+  weeks.push({from,to,minutes,target,current:offset===0});
  }
- return headerSection("Relatório semanal","Compare o tempo líquido registrado com a meta de 30 horas por semana.")+'<section class="card weekly-report">'+weeks.map(w=>{
+ return headerSection("Relatório semanal","A meta acompanha os blocos do IFG na escala 12x36 e a divisão configurada na agenda integrada.")+'<section class="card weekly-report">'+weeks.map(w=>{
   const dateLabel=w.from.split("-").reverse().slice(0,2).join("/")+" – "+w.to.split("-").reverse().slice(0,2).join("/");
-  return '<div class="weekly-report-row"><div class="weekly-report-label"><strong>'+dateLabel+(w.current?' · ESTA SEMANA':'')+'</strong><span>'+formatStudyDuration(w.minutes)+' de 30h</span></div><div class="bar"><span style="width:'+Math.min(100,w.minutes/1800*100)+'%"></span></div></div>';
+  return '<div class="weekly-report-row"><div class="weekly-report-label"><strong>'+dateLabel+(w.current?' · ESTA SEMANA':'')+'</strong><span>'+formatStudyDuration(w.minutes)+(w.target?' de '+formatStudyDuration(w.target):' · sem carga IFG prevista')+'</span></div><div class="bar"><span style="width:'+(w.target?Math.min(100,w.minutes/w.target*100):0)+'%"></span></div></div>';
  }).join("")+'</section>';
 }
 function renderPerformance(){const stats=subjects.map(s=>{const rows=data.sessions.filter(x=>x.subject===s.id);const n=k=>rows.reduce((a,x)=>a+(Number(x[k])||0),0);const pages=s.topics.reduce((a,t,i)=>a+topicActivityTotals(topicKey(s.id,i)).pages,0),q=n("total"),correct=n("correct");return {name:s.name,minutes:n("minutes"),pages,videos:n("videosDone"),q,correct,accuracy:pct(correct,q)};});const q=totalQuestions(),correct=correctQuestions(),minutes=totalHours()*60;let h=studyTabsHtml()+headerSection("Desempenho","Acompanhe horas líquidas, páginas, videoaulas e aproveitamento em questões.");h+='<div class="grid metrics"><div class="card"><div class="metric-label">TEMPO LÍQUIDO</div><div class="metric-value">'+formatStudyDuration(minutes)+'</div></div><div class="card"><div class="metric-label">PÁGINAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.pages,0)+'</div></div><div class="card"><div class="metric-label">VIDEOAULAS</div><div class="metric-value">'+stats.reduce((a,x)=>a+x.videos,0)+'</div></div><div class="card"><div class="metric-label">APROVEITAMENTO</div><div class="metric-value">'+pct(correct,q)+'%</div><div class="metric-note">'+correct+' de '+q+' questões</div></div></div>'+renderWeeklyStudyReport()+'<div class="table-wrap"><table class="data-table"><thead><tr><th>Disciplina</th><th>Tempo líquido</th><th>Páginas</th><th>Vídeos</th><th>Questões</th><th>Acertos</th><th>Aproveitamento</th></tr></thead><tbody>'+stats.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+formatStudyDuration(x.minutes)+'</td><td>'+x.pages+'</td><td>'+x.videos+'</td><td>'+x.q+'</td><td>'+x.correct+'</td><td>'+x.accuracy+'%</td></tr>').join("")+'</tbody></table></div>';const dates=[...new Set(data.sessions.map(s=>s.date))].sort().reverse();h+=headerSection("Histórico por dia","Constância e volume de estudo.");h+='<div class="records">'+(dates.length?dates.map(d=>{const rows=data.sessions.filter(s=>s.date===d),m=rows.reduce((a,x)=>a+(Number(x.minutes)||0),0);return '<article class="record"><div><strong>'+d.split("-").reverse().join("/")+'</strong><p>'+rows.length+' sessão(ões) · '+m+' min líquidos · '+rows.reduce((a,x)=>a+(Number(x.total)||0),0)+' questões</p></div></article>';}).join(""):'<div class="empty">Seus indicadores aparecerão depois dos primeiros registros.</div>')+'</div>';document.getElementById("viewRoot").innerHTML=h;}
