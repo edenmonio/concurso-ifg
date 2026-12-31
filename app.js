@@ -457,6 +457,14 @@ function weeklyStudyMinutes(){
  const start=localISODate(monday),end=localISODate(now);
  return data.sessions.filter(s=>s.date>=start&&s.date<=end).reduce((n,s)=>n+(Number(s.minutes)||0),0);
 }
+function weeklyIFGTargetMinutes(){
+ const now=parseISODate(localISODate(new Date())),monday=new Date(now);
+ monday.setDate(now.getDate()-((now.getDay()+6)%7));
+ const from=localISODate(monday),to=localISODate(now),{blocks,share}=integratedCapacitySettings(),schedule=buildIntegratedAssignments(blocks,share);
+ let target=0;
+ schedule.assignments.forEach((assignment,key)=>{const date=key.slice(0,10);if(date>=from&&date<=to&&assignment.track==="IFG")target+=90;});
+ return target;
+}
 function totalQuestions(){return data.sessions.reduce((n,s)=>n+(Number(s.total)||0),0);}
 function correctQuestions(){return data.sessions.reduce((n,s)=>n+(Number(s.correct)||0),0);}
 function pct(a,b){return b?Math.round(a/b*100):0;}
@@ -535,11 +543,11 @@ function buildDynamicPlan(){
 }
 function headerSection(title,desc){return '<div class="section-head"><div><h2>'+title+'</h2><p>'+desc+'</p></div></div>';}
 function renderOverview(){
- const hours=totalHours(),q=totalQuestions(),accuracy=pct(correctQuestions(),q),plan=buildDynamicPlan();
+ const hours=totalHours(),q=totalQuestions(),accuracy=pct(correctQuestions(),q),plan=buildDynamicPlan(),weeklyTarget=weeklyIFGTargetMinutes();
  const done=checkedCount(),remaining=plan.queue.length;
  let html='<div class="grid metrics">'+
  '<div class="card"><div class="metric-label">EDITAL CONCLUÍDO</div><div class="metric-value">'+pct(done,allTopics())+'%</div><div class="metric-note">'+done+' de '+allTopics()+' tópicos marcados</div></div>'+
- '<div class="card"><div class="metric-label">ESTUDO NA SEMANA</div><div class="metric-value">'+formatStudyDuration(weeklyStudyMinutes())+'</div><div class="metric-note">Meta: até 21h semanais · escala 12x36</div></div>'+
+ '<div class="card"><div class="metric-label">ESTUDO NA SEMANA</div><div class="metric-value">'+formatStudyDuration(weeklyStudyMinutes())+'</div><div class="metric-note">Meta IFG: '+formatStudyDuration(weeklyTarget)+' nesta semana</div></div>'+
  '<div class="card"><div class="metric-label">QUESTÕES RESOLVIDAS</div><div class="metric-value">'+q+'</div><div class="metric-note">'+correctQuestions()+' acertos registrados</div></div>'+
  '<div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+remaining+'</div><div class="metric-note">Recalculados pelo checklist</div></div></div>';
  html+=dailyGoalHtml(plan);
