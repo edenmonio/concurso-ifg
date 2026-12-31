@@ -1193,7 +1193,7 @@ function renderNotebook(){
 }
 function calendarDay(date,month){
  const iso=localISODate(date),planned=Object.entries(data.initialDueDates||{}).filter(x=>x[1]===iso),actual=data.sessions.filter(s=>s.date===iso),shift=shiftDayType(iso);
- const shiftLabel=shift==="work"?"Plantão 12x36":shift==="study"?"Dia de estudo":shift==="commitment"?"Compromisso":shift==="exam"?"Prova IFG":"";
+ const shiftLabel=shift==="work"?"Trabalho":shift==="study"?"Dia de estudo":shift==="commitment"?"Compromisso":shift==="exam"?"Prova IFG":"";
  const shiftEvent=shift?'<span class="calendar-event '+(shift==="work"?"shift-work":shift==="study"?"shift-study":"shift-commitment")+'">'+shiftLabel+'</span>':"";
  return '<div class="calendar-day '+(date.getMonth()!==month?'muted ':'')+(iso===localISODate(new Date())?'today':'')+'"><strong>'+date.getDate()+'</strong>'+shiftEvent+planned.map(x=>'<span class="calendar-event planned">Previsto: '+esc(topicLabel(x[0].split("-")[0],Number(x[0].split("-")[1])))+'</span>').join("")+actual.map(s=>'<span class="calendar-event actual">Feito: '+esc(s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):s.lesson||"Estudo")+(s.pageStart&&s.pageEnd?' · p.'+s.pageStart+'–'+s.pageEnd:'')+'</span>').join("")+'</div>';
 }
