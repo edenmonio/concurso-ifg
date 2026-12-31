@@ -466,6 +466,7 @@ function localISODate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padSta
 function parseISODate(v){const p=v.split("-").map(Number);return new Date(p[0],p[1]-1,p[2]);}
 function shiftDayType(iso){
  if(iso<"2027-01-02")return null;
+ if(iso==="2027-02-14")return "exam";
  const diff=Math.round((parseISODate(iso)-parseISODate("2027-01-02"))/86400000);
  if(diff%2===0)return "work";
  return iso==="2027-01-05"?"commitment":"study";
@@ -942,7 +943,7 @@ function renderIntegratedPlanning(){
  dates.forEach(date=>{
   const d=parseISODate(date),dayType=shiftDayType(date),rows=visible.filter(x=>x.date===date),completed=rows.filter(x=>x.done).length;
   if(dayType!=="study"){
-   const dayLabel=dayType==="work"?"Plantão · trabalho 12h":dayType==="commitment"?"Compromisso pessoal":"Sem programação de estudo";
+   const dayLabel=dayType==="work"?"Plantão · trabalho 12h":dayType==="commitment"?"Compromisso pessoal":dayType==="exam"?"Prova IFG · prova objetiva":"Sem programação de estudo";
    html+='<section class="integrated-day '+(date===today?"is-today ":"")+(dayType==="work"?"day-work":dayType==="commitment"?"day-commitment":"day-unplanned")+'"><div class="integrated-day-head"><div><h3>'+d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})+'</h3><small>'+(date===today?"HOJE":dayLabel.toUpperCase())+'</small></div><span class="pill">'+dayLabel+'</span></div><p class="small-note">'+(dayType==="work"?"Dia de trabalho na escala 12x36. Não há blocos de estudo programados.":dayType==="commitment"?"Dia reservado para seu compromisso. Não há blocos de estudo programados.":"Este dia fica antes do início da nova rotina.")+'</p></section>';
    return;
   }
@@ -1177,7 +1178,7 @@ function renderNotebook(){
 }
 function calendarDay(date,month){
  const iso=localISODate(date),planned=Object.entries(data.initialDueDates||{}).filter(x=>x[1]===iso),actual=data.sessions.filter(s=>s.date===iso),shift=shiftDayType(iso);
- const shiftLabel=shift==="work"?"Plantão 12x36":shift==="study"?"Dia de estudo":shift==="commitment"?"Compromisso":"";
+ const shiftLabel=shift==="work"?"Plantão 12x36":shift==="study"?"Dia de estudo":shift==="commitment"?"Compromisso":shift==="exam"?"Prova IFG":"";
  const shiftEvent=shift?'<span class="calendar-event '+(shift==="work"?"shift-work":shift==="study"?"shift-study":"shift-commitment")+'">'+shiftLabel+'</span>':"";
  return '<div class="calendar-day '+(date.getMonth()!==month?'muted ':'')+(iso===localISODate(new Date())?'today':'')+'"><strong>'+date.getDate()+'</strong>'+shiftEvent+planned.map(x=>'<span class="calendar-event planned">Previsto: '+esc(topicLabel(x[0].split("-")[0],Number(x[0].split("-")[1])))+'</span>').join("")+actual.map(s=>'<span class="calendar-event actual">Feito: '+esc(s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):s.lesson||"Estudo")+(s.pageStart&&s.pageEnd?' · p.'+s.pageStart+'–'+s.pageEnd:'')+'</span>').join("")+'</div>';
 }
