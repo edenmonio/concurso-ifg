@@ -464,6 +464,19 @@ function subjectDone(id){const sub=subjects.find(s=>s.id===id);return sub.topics
 function subjectPct(id){const s=subjects.find(x=>x.id===id);return pct(subjectDone(id),s.topics.length);}
 function localISODate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day;}
 function parseISODate(v){const p=v.split("-").map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function shiftDayType(iso){
+ if(iso<"2027-01-02")return null;
+ const diff=Math.round((parseISODate(iso)-parseISODate("2027-01-02"))/86400000);
+ if(diff%2===0)return "work";
+ return iso==="2027-01-05"?"commitment":"study";
+}
+function studyDatesBetween(start,end){
+ const days=[];
+ for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+  const iso=localISODate(d);if(shiftDayType(iso)==="study")days.push(iso);
+ }
+ return days;
+}
 function topicKey(id,i){return id+"-"+i;}
 function dayTaskId(item){return item.task.kind==="topic"?item.task.key:"review-"+item.date+"-"+item.block;}
 function dailyGoalHtml(plan){
@@ -490,42 +503,22 @@ function allTopicQueue(){
 }
 function topicQueue(){return allTopicQueue().filter(t=>!data.checks[t.key]);}
 function ensureOriginalDeadlines(){
- if(data.initialDueDates)return;
- const start=parseISODate("2026-12-23"),end=parseISODate("2027-02-12"),days=[],holidays=new Set(["2026-12-25","2027-01-01"]);
- for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const dow=d.getDay(),iso=localISODate(d);if(dow!==0&&dow!==6&&!holidays.has(iso))days.push(iso);}
+ if(data.initialDueDates&&data.studyScheduleVersion==="12x36-2027-v1")return;
+ const start=parseISODate("2027-01-03"),end=parseISODate("2027-02-12"),days=studyDatesBetween(start,end);
  const slots=days.length*4,all=allTopicQueue(),reserve=Math.min(Math.floor(slots*.2),Math.max(0,slots-all.length)),studySlots=slots-reserve;
  data.initialDueDates={};
  all.forEach((t,i)=>{const pos=all.length?Math.floor(i*studySlots/all.length):0;data.initialDueDates[t.key]=days[Math.floor(pos/4)]||"2027-02-12";});
- saveData();
+ data.studyScheduleVersion="12x36-2027-v1";saveData();
 }
 function buildDynamicPlan(){
  ensureOriginalDeadlines();
- const start=parseISODate("2026-12-23"), end=parseISODate("2027-02-12"), today=parseISODate(localISODate(new Date()));
- const first=today>start?today:start;
- const days=[], holidays=new Set(["2026-12-25","2027-01-01"]);
- for(let d=new Date(first);d<=end;d.setDate(d.getDate()+1)){
-  const dow=d.getDay(), iso=localISODate(d);
-  if(dow!==0&&dow!==6&&!holidays.has(iso))days.push(iso);
- }
- const slots=days.length*4, queue=topicQueue();
- const todayISO=localISODate(new Date());
+ const start=parseISODate("2027-01-03"),end=parseISODate("2027-02-12"),today=parseISODate(localISODate(new Date()));
+ const first=today>start?today:start,days=studyDatesBetween(first,end),slots=days.length*4,queue=topicQueue(),todayISO=localISODate(new Date());
  const overdue=queue.filter(t=>(data.initialDueDates[t.key]||"9999-12-31")<todayISO||Object.entries(data.dayStatus||{}).some(([date,status])=>date<todayISO&&status[t.key]==="missed")).length;
- const reserveSlots=Math.min(Math.floor(slots*.2),Math.max(0,slots-queue.length));
- const studySlots=slots-reserveSlots;
- const topicAt={};
+ const reserveSlots=Math.min(Math.floor(slots*.2),Math.max(0,slots-queue.length)),studySlots=slots-reserveSlots,topicAt={};
  queue.forEach((t,i)=>{const position=queue.length?Math.floor(i*studySlots/queue.length):0;topicAt[position]={kind:"topic",subject:t.subject,index:t.index,title:t.title,key:topicKey(t.subject,t.index)};});
- const plan=[];
- let slotIndex=0;
- days.forEach((date,di)=>{
-  for(let b=0;b<4;b++,slotIndex++){
-   let task=topicAt[slotIndex];
-   if(!task){
-    const phase=di>=Math.max(0,days.length-5);
-    task={kind:"review",subject:"rev",title:phase?(b===3?"Revisão final / simulado":"Revisão dirigida e questões"):"Revisão ativa, questões e correção de erros"};
-   }
-   plan.push({date,block:b+1,task});
-  }
- });
+ const plan=[];let slotIndex=0;
+ days.forEach((date,di)=>{for(let b=0;b<4;b++,slotIndex++){let task=topicAt[slotIndex];if(!task){const phase=di>=Math.max(0,days.length-5);task={kind:"review",subject:"rev",title:phase?(b===3?"Revisão final / simulado":"Revisão dirigida e questões"):"Revisão ativa, questões e correção de erros"};}plan.push({date,block:b+1,task});}});
  return {days,slots,queue,plan,studySlots,overdue,todayTasks:plan.filter(x=>x.date===localISODate(new Date()))};
 }
 function headerSection(title,desc){return '<div class="section-head"><div><h2>'+title+'</h2><p>'+desc+'</p></div></div>';}
@@ -534,13 +527,13 @@ function renderOverview(){
  const done=checkedCount(),remaining=plan.queue.length;
  let html='<div class="grid metrics">'+
  '<div class="card"><div class="metric-label">EDITAL CONCLUÍDO</div><div class="metric-value">'+pct(done,allTopics())+'%</div><div class="metric-note">'+done+' de '+allTopics()+' tópicos marcados</div></div>'+
- '<div class="card"><div class="metric-label">ESTUDO NA SEMANA</div><div class="metric-value">'+formatStudyDuration(weeklyStudyMinutes())+'</div><div class="metric-note">Meta: 30h de segunda a sexta</div></div>'+
+ '<div class="card"><div class="metric-label">ESTUDO NA SEMANA</div><div class="metric-value">'+formatStudyDuration(weeklyStudyMinutes())+'</div><div class="metric-note">Meta: até 21h semanais · escala 12x36</div></div>'+
  '<div class="card"><div class="metric-label">QUESTÕES RESOLVIDAS</div><div class="metric-value">'+q+'</div><div class="metric-note">'+correctQuestions()+' acertos registrados</div></div>'+
  '<div class="card"><div class="metric-label">TÓPICOS PENDENTES</div><div class="metric-value">'+remaining+'</div><div class="metric-note">Recalculados pelo checklist</div></div></div>';
  html+=dailyGoalHtml(plan);
  html+='<div class="grid two-col"><div class="card"><h2 class="card-title">Progresso por disciplina</h2><div class="subject-list">';
  subjects.forEach(s=>{const n=subjectPct(s.id);html+='<div><div class="subject-line"><span>'+s.name.replace("Conhecimentos Específicos","Específicos").replace("Raciocínio Lógico-Matemático","RLM")+'</span><div class="bar"><span style="width:'+n+'%"></span></div><strong>'+n+'%</strong></div></div>';});
- html+='</div></div><div class="card"><h2 class="card-title">Seu plano de preparação</h2><div class="callout"><strong>6 horas líquidas · segunda a sexta</strong><p>Quatro blocos de 90 minutos, com pausas de 15 min, 30 min para almoço e 15 min.</p></div><div class="progress-row"><span>Prova objetiva</span><strong>14/02/2027</strong></div><div class="progress-row"><span>Próximo dia planejado</span><strong>'+(plan.days[0]?plan.days[0].split("-").reverse().join("/"):"Sem dias disponíveis")+'</strong></div><div class="progress-row"><span>Blocos disponíveis até a prova</span><strong>'+plan.slots+'</strong></div><p class="small-note">O planejamento é recalculado com base nos tópicos ainda pendentes. Fins de semana e feriados nacionais de 25/12 e 01/01 ficam fora da rotina.</p></div></div>';
+ html+='</div></div><div class="card"><h2 class="card-title">Seu plano de preparação</h2><div class="callout"><strong>6 horas líquidas · segunda a sexta</strong><p>Quatro blocos de 90 minutos, com pausas de 15 min, 30 min para almoço e 15 min.</p></div><div class="progress-row"><span>Prova objetiva</span><strong>14/02/2027</strong></div><div class="progress-row"><span>Próximo dia planejado</span><strong>'+(plan.days[0]?plan.days[0].split("-").reverse().join("/"):"Sem dias disponíveis")+'</strong></div><div class="progress-row"><span>Blocos disponíveis até a prova</span><strong>'+plan.slots+'</strong></div><p class="small-note">O planejamento é recalculado com base nos tópicos ainda pendentes. Os estudos seguem a escala 12x36 iniciada em 02/01; 05/01 fica reservado para compromisso. Sessões registradas não são alteradas.</p></div></div>';
  html+=headerSection("Distribuição da prova","Peso de cada disciplina na pontuação total.");
  html+='<div class="table-wrap"><table class="data-table"><thead><tr><th>Disciplina</th><th>Questões</th><th>Pontos</th><th>Progresso</th></tr></thead><tbody>'+
  '<tr><td>Conhecimentos Específicos</td><td>20</td><td>60</td><td>'+subjectPct("esp")+'%</td></tr><tr><td>Português</td><td>10</td><td>20</td><td>'+subjectPct("port")+'%</td></tr><tr><td>Legislação</td><td>10</td><td>10</td><td>'+subjectPct("leg")+'%</td></tr><tr><td>RLM</td><td>5</td><td>5</td><td>'+subjectPct("rlm")+'%</td></tr><tr><td>Informática</td><td>5</td><td>5</td><td>'+subjectPct("info")+'%</td></tr></tbody></table></div>';
@@ -877,18 +870,13 @@ function integratedDefaultTask(track,index,date){
  return cycle[index%cycle.length];
 }
 function integratedWeekDates(){
- const holidays=new Set(["2026-12-25","2027-01-01"]);
- if(integratedWeekOffset===0)return ["2026-12-23","2026-12-24"];
- const monday=parseISODate("2026-12-28");
- monday.setDate(monday.getDate()+(integratedWeekOffset-1)*7);
- const dates=[];
- for(let i=0;i<5;i++){const d=new Date(monday);d.setDate(monday.getDate()+i);const iso=localISODate(d);if(!holidays.has(iso))dates.push(iso);}
- return dates;
+ const first=parseISODate("2027-01-03");first.setDate(first.getDate()+integratedWeekOffset*7);
+ return Array.from({length:7},(_,i)=>{const d=new Date(first);d.setDate(first.getDate()+i);return localISODate(d);});
 }
 function buildIntegratedAssignments(blocksPerDay,share){
- const queue=topicQueue(),holidays=new Set(["2026-12-25","2027-01-01"]),slots=[];
- for(let d=parseISODate("2026-12-23");d<=parseISODate("2027-02-12");d.setDate(d.getDate()+1)){
-  const iso=localISODate(d),dow=d.getDay();if(dow===0||dow===6||holidays.has(iso))continue;
+ const queue=topicQueue(),slots=[];
+ for(let d=parseISODate("2027-01-03");d<=parseISODate("2027-02-12");d.setDate(d.getDate()+1)){
+  const iso=localISODate(d);if(shiftDayType(iso)!=="study")continue;
   for(let block=1;block<=blocksPerDay;block++)slots.push({date:iso,block,key:iso+"-"+(block-1)});
  }
  const unbCount=Math.round(slots.length*(100-share)/100);
@@ -916,8 +904,11 @@ function renderIntegratedPlanning(){
  const share=Math.min(90,Math.max(50,Number(data.integratedIFGShare)||70));
  const schedule=buildIntegratedAssignments(blocksPerDay,share),status=data.integratedStatusV2||{},visible=[];
  let laterUnbIndex=schedule.unbBefore;
- if(dates[0]>"2027-02-12")laterUnbIndex+=Math.max(0,Math.floor((parseISODate(dates[0])-parseISODate("2027-02-15"))/86400000))*blocksPerDay;
+ if(dates[0]>"2027-02-12"){
+  for(let d=parseISODate("2027-02-13");localISODate(d)<dates[0];d.setDate(d.getDate()+1)){if(shiftDayType(localISODate(d))==="study")laterUnbIndex+=blocksPerDay;}
+ }
  dates.forEach(date=>{
+  if(shiftDayType(date)!=="study")return;
   for(let block=1;block<=blocksPerDay;block++){
    const key=date+"-"+(block-1);let assignment=schedule.assignments.get(key);
    if(!assignment){
@@ -938,7 +929,12 @@ function renderIntegratedPlanning(){
  if(schedule.unassigned>0&&dates[0]<="2027-02-12")html+='<div class="callout integrated-capacity-warning"><strong>Atenção à carga escolhida</strong><p>Com '+blocksPerDay+' blocos por dia e '+share+'% do tempo para o IFG, não há espaço para '+schedule.unassigned+' tópico(s) ainda pendente(s) antes da prova. Aumente os blocos diários ou a proporção de tempo para o IFG.</p></div>';
  html+='<div class="integrated-week-nav"><button class="filter-btn" data-int-week="-1">← Período anterior</button><strong>'+dateRange+'</strong><button class="filter-btn" data-int-week="1">Próximo período →</button></div><div class="integrated-days">';
  dates.forEach(date=>{
-  const d=parseISODate(date),rows=visible.filter(x=>x.date===date),completed=rows.filter(x=>x.done).length;
+  const d=parseISODate(date),dayType=shiftDayType(date),rows=visible.filter(x=>x.date===date),completed=rows.filter(x=>x.done).length;
+  if(dayType!=="study"){
+   const dayLabel=dayType==="work"?"Plantão · trabalho 12h":dayType==="commitment"?"Compromisso pessoal":"Sem programação de estudo";
+   html+='<section class="integrated-day '+(date===today?"is-today ":"")+(dayType==="work"?"day-work":dayType==="commitment"?"day-commitment":"day-unplanned")+'"><div class="integrated-day-head"><div><h3>'+d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})+'</h3><small>'+(date===today?"HOJE":dayLabel.toUpperCase())+'</small></div><span class="pill">'+dayLabel+'</span></div><p class="small-note">'+(dayType==="work"?"Dia de trabalho na escala 12x36. Não há blocos de estudo programados.":dayType==="commitment"?"Dia reservado para seu compromisso. Não há blocos de estudo programados.":"Este dia fica antes do início da nova rotina.")+'</p></section>';
+   return;
+  }
   html+='<section class="integrated-day '+(date===today?"is-today":"")+'"><div class="integrated-day-head"><div><h3>'+d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})+'</h3><small>'+(date===today?"HOJE":rows.length+' BLOCOS · '+(rows.length*1.5)+'H')+'</small></div><span class="pill">'+completed+'/'+rows.length+' feitos</span></div>';
   rows.forEach(item=>{
    const {track,task,block,key,done}=item,sub=task&&task.subject?subjects.find(x=>x.id===task.subject):null,isTopic=track==="IFG"&&task&&task.kind==="topic";
@@ -1169,8 +1165,10 @@ function renderNotebook(){
  }));
 }
 function calendarDay(date,month){
- const iso=localISODate(date),planned=Object.entries(data.initialDueDates||{}).filter(x=>x[1]===iso),actual=data.sessions.filter(s=>s.date===iso);
- return '<div class="calendar-day '+(date.getMonth()!==month?'muted ':'')+(iso===localISODate(new Date())?'today':'')+'"><strong>'+date.getDate()+'</strong>'+planned.map(x=>'<span class="calendar-event planned">Previsto: '+esc(topicLabel(x[0].split("-")[0],Number(x[0].split("-")[1])))+'</span>').join("")+actual.map(s=>'<span class="calendar-event actual">Feito: '+esc(s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):s.lesson||"Estudo")+(s.pageStart&&s.pageEnd?' · p.'+s.pageStart+'–'+s.pageEnd:'')+'</span>').join("")+'</div>';
+ const iso=localISODate(date),planned=Object.entries(data.initialDueDates||{}).filter(x=>x[1]===iso),actual=data.sessions.filter(s=>s.date===iso),shift=shiftDayType(iso);
+ const shiftLabel=shift==="work"?"Plantão 12x36":shift==="study"?"Dia de estudo":shift==="commitment"?"Compromisso":"";
+ const shiftEvent=shift?'<span class="calendar-event '+(shift==="work"?"shift-work":shift==="study"?"shift-study":"shift-commitment")+'">'+shiftLabel+'</span>':"";
+ return '<div class="calendar-day '+(date.getMonth()!==month?'muted ':'')+(iso===localISODate(new Date())?'today':'')+'"><strong>'+date.getDate()+'</strong>'+shiftEvent+planned.map(x=>'<span class="calendar-event planned">Previsto: '+esc(topicLabel(x[0].split("-")[0],Number(x[0].split("-")[1])))+'</span>').join("")+actual.map(s=>'<span class="calendar-event actual">Feito: '+esc(s.topicKey?topicLabel(s.topicKey.split("-")[0],Number(s.topicKey.split("-")[1])):s.lesson||"Estudo")+(s.pageStart&&s.pageEnd?' · p.'+s.pageStart+'–'+s.pageEnd:'')+'</span>').join("")+'</div>';
 }
 function renderCalendar(){
  const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth(),first=new Date(y,m,1),offset=first.getDay();
