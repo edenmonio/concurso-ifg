@@ -511,8 +511,14 @@ function allTopicQueue(){
  return queue;
 }
 function topicQueue(){return allTopicQueue().filter(t=>!data.checks[t.key]);}
+const SHARED_STUDY_CONFIG_KEY="edenmonio-study-schedule-12x36-v1";
 function integratedCapacitySettings(){
- return {blocks:Math.min(4,Math.max(2,Number(data.integratedBlocksPerDay)||4)),share:Math.min(90,Math.max(50,Number(data.integratedIFGShare)||70))};
+ let shared={};try{shared=JSON.parse(localStorage.getItem(SHARED_STUDY_CONFIG_KEY)||"{}");}catch(e){}
+ return {blocks:Math.min(4,Math.max(2,Number(data.integratedBlocksPerDay||shared.blocks)||4)),share:Math.min(90,Math.max(50,Number(data.integratedIFGShare||shared.share)||70))};
+}
+function persistIntegratedCapacitySettings(){
+ const config=integratedCapacitySettings();
+ try{localStorage.setItem(SHARED_STUDY_CONFIG_KEY,JSON.stringify(config));}catch(e){}
 }
 function ensureOriginalDeadlines(){
  const {blocks,share}=integratedCapacitySettings(),version="12x36-integrated-v2-"+blocks+"-"+share;
@@ -968,8 +974,8 @@ function renderIntegratedPlanning(){
  });
  html+='</div><div class="integrated-legend"><span><i class="legend-ifg"></i> Concurso IFG</span><span><i class="legend-unb"></i> Mestrado UnB</span></div><div class="card integrated-note"><h3 class="card-title">Como usar esta agenda</h3><p class="small-note">Os tópicos do IFG vêm diretamente do checklist do edital e são redistribuídos conforme o progresso. Use “Abrir tópico” para registrar páginas, aulas e questões. Os blocos da UnB podem ser alterados no menu. Marcar um bloco como feito atualiza esta agenda, sem substituir os registros detalhados dos dois painéis.</p></div>';
  document.getElementById("viewRoot").innerHTML=html;
- const shareSelect=document.getElementById("integratedShare");if(shareSelect)shareSelect.addEventListener("change",()=>{data.integratedIFGShare=Number(shareSelect.value);saveData();renderIntegratedPlanning();});
- const blocksSelect=document.getElementById("integratedBlocks");if(blocksSelect)blocksSelect.addEventListener("change",()=>{data.integratedBlocksPerDay=Number(blocksSelect.value);saveData();renderIntegratedPlanning();});
+ const shareSelect=document.getElementById("integratedShare");if(shareSelect)shareSelect.addEventListener("change",()=>{data.integratedIFGShare=Number(shareSelect.value);persistIntegratedCapacitySettings();saveData();renderIntegratedPlanning();});
+ const blocksSelect=document.getElementById("integratedBlocks");if(blocksSelect)blocksSelect.addEventListener("change",()=>{data.integratedBlocksPerDay=Number(blocksSelect.value);persistIntegratedCapacitySettings();saveData();renderIntegratedPlanning();});
  const timeInput=document.getElementById("integratedStartTime");if(timeInput)timeInput.addEventListener("change",()=>{data.scheduleStart=timeInput.value||"08:00";saveData();renderIntegratedPlanning();});
  document.querySelectorAll("[data-int-block]").forEach(select=>select.addEventListener("change",()=>{data.integratedPlan=data.integratedPlan||{};data.integratedPlan[select.dataset.intBlock]=select.value;saveData();renderIntegratedPlanning();}));
 }
