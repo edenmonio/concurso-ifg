@@ -1129,7 +1129,7 @@ function renderDiary(){
  document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>{if(confirm("Excluir este registro do histórico? O progresso do tópico será recalculado a partir dos registros restantes.")){data.sessions.splice(Number(b.dataset.delete),1);saveData();renderDiary();}}));
 }
 
-let calendarCursor=new Date();let calendarMode="month";
+let calendarCursor=new Date(2027,0,1);let calendarMode="month";
 function exportNotebookDoc(){
  const notes=(data.notes||[]).slice().reverse();
  const formatDate=value=>{if(!value)return "Data não informada";const parts=String(value).split("-");return parts.length===3?parts.reverse().join("/"):String(value);};
