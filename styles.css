@@ -679,3 +679,13 @@ body{
 /* O fundo do timer acompanha o progresso de cada duração configurada. */
 .timer-main{transition:background .8s ease,color .8s ease}
 .timer-main .timer-status{color:var(--timer-muted,#71818a)}
+
+
+/* Escala 12x36 no planejamento e no calendário */
+.calendar-event.shift-work{background:#edf1f6;color:#516274}
+.calendar-event.shift-study{background:#e7f3ed;color:#2d6a50}
+.calendar-event.shift-commitment{background:#fff3e4;color:#8b622d}
+.integrated-day.day-work{background:#f5f6f8;border-color:#e2e6eb}
+.integrated-day.day-work .integrated-day-head h3{color:#657383}
+.integrated-day.day-commitment{background:#fffaf2;border-color:#efdfc6}
+.integrated-day.day-unplanned{opacity:.75}
