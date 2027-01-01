@@ -514,11 +514,16 @@ function topicQueue(){return allTopicQueue().filter(t=>!data.checks[t.key]);}
 const SHARED_STUDY_CONFIG_KEY="edenmonio-study-schedule-12x36-v1";
 function integratedCapacitySettings(){
  let shared={};try{shared=JSON.parse(localStorage.getItem(SHARED_STUDY_CONFIG_KEY)||"{}");}catch(e){}
- return {blocks:Math.min(4,Math.max(2,Number(data.integratedBlocksPerDay||shared.blocks)||4)),share:Math.min(90,Math.max(50,Number(data.integratedIFGShare||shared.share)||70))};
+ if(data&&data.integratedScheduleVersion!=="six-blocks-v1"){
+  data.integratedBlocksPerDay=6;data.integratedIFGShare=70;data.integratedScheduleVersion="six-blocks-v1";
+  try{localStorage.setItem(SHARED_STUDY_CONFIG_KEY,JSON.stringify({blocks:6,share:70,version:"six-blocks-v1"}));}catch(e){}
+  saveData();
+ }
+ return {blocks:Math.min(6,Math.max(2,Number(data.integratedBlocksPerDay||shared.blocks)||6)),share:Math.min(90,Math.max(50,Number(data.integratedIFGShare||shared.share)||70))};
 }
 function persistIntegratedCapacitySettings(){
  const config=integratedCapacitySettings();
- try{localStorage.setItem(SHARED_STUDY_CONFIG_KEY,JSON.stringify(config));}catch(e){}
+ try{localStorage.setItem(SHARED_STUDY_CONFIG_KEY,JSON.stringify({...config,version:"six-blocks-v1"}));}catch(e){}
 }
 function ensureOriginalDeadlines(){
  const {blocks,share}=integratedCapacitySettings(),version="12x36-integrated-v2-"+blocks+"-"+share;
@@ -926,7 +931,7 @@ function buildIntegratedAssignments(blocksPerDay,share,startDate=parseISODate("2
 }
 function renderPlanning(){if(planningTab==="integrated")return renderIntegratedPlanning();if(planningTab==="calendar")return renderCalendar();if(planningTab==="timer")return renderTimer();return renderIntegratedPlanning();}
 function renderIntegratedPlanning(){
- const dates=integratedWeekDates(),today=localISODate(new Date()),blocksPerDay=Math.min(4,Math.max(2,Number(data.integratedBlocksPerDay)||4));
+ const dates=integratedWeekDates(),today=localISODate(new Date()),blocksPerDay=Math.min(6,Math.max(2,Number(data.integratedBlocksPerDay)||6));
  const share=Math.min(90,Math.max(50,Number(data.integratedIFGShare)||70));
  const schedule=buildIntegratedAssignments(blocksPerDay,share),status=data.integratedStatusV2||{},visible=[];
  let laterUnbIndex=schedule.unbBefore;
@@ -950,15 +955,15 @@ function renderIntegratedPlanning(){
  const start=parseISODate(dates[0]),end=parseISODate(dates[dates.length-1]);
  const dateRange=start.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})+" – "+end.toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"});
  let html=planningTabsHtml()+headerSection("Agenda integrada — IFG + UnB","Uma única rotina semanal. Os blocos do IFG puxam os tópicos reais do edital; os blocos da UnB acompanham as etapas do mestrado.");
- html+='<div class="integrated-controls card"><div><strong>Divisão do tempo</strong><p class="small-note">Cada bloco tem 90 minutos. Ajuste o peso de cada preparação e a quantidade de blocos que cabe no seu dia.</p></div><label class="integrated-share-control">Tempo para o IFG <select id="integratedShare">'+[50,55,60,65,70,75,80,85,90].map(v=>'<option value="'+v+'" '+(share===v?"selected":"")+'>'+v+'% IFG · '+(100-v)+'% UnB</option>').join("")+'</select></label><label class="integrated-share-control">Blocos por dia <select id="integratedBlocks">'+[2,3,4].map(v=>'<option value="'+v+'" '+(blocksPerDay===v?"selected":"")+'>'+v+' blocos · '+(v*1.5).toLocaleString("pt-BR")+'h/dia</option>').join("")+'</select></label><label class="start-time-field">Começar às <input id="integratedStartTime" type="time" value="'+esc(data.scheduleStart||"08:00")+'"></label></div>';
+ html+='<div class="integrated-controls card"><div><strong>Divisão do tempo</strong><p class="small-note">Cada bloco tem 90 minutos. A configuração inicial é de 6 blocos (9h líquidas); reserve pausas entre eles e uma pausa maior para refeição.</p></div><label class="integrated-share-control">Tempo para o IFG <select id="integratedShare">'+[50,55,60,65,70,75,80,85,90].map(v=>'<option value="'+v+'" '+(share===v?"selected":"")+'>'+v+'% IFG · '+(100-v)+'% UnB</option>').join("")+'</select></label><label class="integrated-share-control">Blocos por dia <select id="integratedBlocks">'+[2,3,4,5,6].map(v=>'<option value="'+v+'" '+(blocksPerDay===v?"selected":"")+'>'+v+' blocos · '+(v*1.5).toLocaleString("pt-BR")+'h líquidas/dia</option>').join("")+'</select></label><label class="start-time-field">Começar às <input id="integratedStartTime" type="time" value="'+esc(data.scheduleStart||"08:00")+'"></label></div>';
  html+='<div class="grid metrics integrated-metrics"><div class="card"><div class="metric-label">IFG NA SEMANA</div><div class="metric-value">'+(ifgCount*1.5).toLocaleString("pt-BR",{maximumFractionDigits:1})+'h</div><div class="metric-note">'+ifgCount+' blocos · edital e questões</div></div><div class="card"><div class="metric-label">UNB NA SEMANA</div><div class="metric-value">'+(unbCount*1.5).toLocaleString("pt-BR",{maximumFractionDigits:1})+'h</div><div class="metric-note">'+unbCount+' blocos · mestrado</div></div><div class="card"><div class="metric-label">CARGA PLANEJADA</div><div class="metric-value">'+(totalBlocks*1.5).toLocaleString("pt-BR",{maximumFractionDigits:1})+'h</div><div class="metric-note">'+totalBlocks+' blocos · '+dates.length+' dia(s)</div></div><div class="card"><div class="metric-label">PERÍODO</div><div class="metric-value">'+(integratedWeekOffset===0?"Inicial":integratedWeekOffset>0?"+"+integratedWeekOffset:integratedWeekOffset)+'</div><div class="metric-note">'+dateRange+'</div></div></div>';
  if(schedule.unassigned>0&&dates[0]<="2027-02-12")html+='<div class="callout integrated-capacity-warning"><strong>Atenção à carga escolhida</strong><p>Com '+blocksPerDay+' blocos por dia e '+share+'% do tempo para o IFG, não há espaço para '+schedule.unassigned+' tópico(s) ainda pendente(s) antes da prova. Aumente os blocos diários ou a proporção de tempo para o IFG.</p></div>';
  html+='<div class="integrated-week-nav"><button class="filter-btn" data-int-week="-1">← Período anterior</button><strong>'+dateRange+'</strong><button class="filter-btn" data-int-week="1">Próximo período →</button></div><div class="integrated-days">';
  dates.forEach(date=>{
   const d=parseISODate(date),dayType=shiftDayType(date),rows=visible.filter(x=>x.date===date),completed=rows.filter(x=>x.done).length;
   if(dayType!=="study"){
-   const dayLabel=dayType==="work"?"Plantão · trabalho 12h":dayType==="commitment"?"Compromisso pessoal":dayType==="exam"?"Prova IFG · prova objetiva":"Sem programação de estudo";
-   html+='<section class="integrated-day '+(date===today?"is-today ":"")+(dayType==="work"?"day-work":dayType==="commitment"?"day-commitment":"day-unplanned")+'"><div class="integrated-day-head"><div><h3>'+d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})+'</h3><small>'+(date===today?"HOJE":dayLabel.toUpperCase())+'</small></div><span class="pill">'+dayLabel+'</span></div><p class="small-note">'+(dayType==="work"?"Dia de trabalho na escala 12x36. Não há blocos de estudo programados.":dayType==="commitment"?"Dia reservado para seu compromisso. Não há blocos de estudo programados.":"Este dia fica antes do início da nova rotina.")+'</p></section>';
+   const dayLabel=dayType==="exam"?"Prova IFG · prova objetiva":"Sem blocos de estudo";
+   html+='<section class="integrated-day '+(date===today?"is-today ":"")+(dayType==="work"?"day-work":dayType==="commitment"?"day-commitment":"day-unplanned")+'"><div class="integrated-day-head"><div><h3>'+d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})+'</h3><small>'+(date===today?"HOJE":dayLabel.toUpperCase())+'</small></div><span class="pill">'+dayLabel+'</span></div><p class="small-note">'+(dayType==="exam"?"Dia reservado à prova objetiva do IFG.":"Não há blocos de estudo programados neste dia.")+'</p></section>';
    return;
   }
   html+='<section class="integrated-day '+(date===today?"is-today":"")+'"><div class="integrated-day-head"><div><h3>'+d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})+'</h3><small>'+(date===today?"HOJE":rows.length+' BLOCOS · '+(rows.length*1.5)+'H')+'</small></div><span class="pill">'+completed+'/'+rows.length+' feitos</span></div>';
@@ -1200,7 +1205,7 @@ function renderCalendar(){
  ensureOriginalDeadlines();
  const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth(),first=new Date(y,m,1),offset=first.getDay();
  let html=planningTabsHtml()+headerSection("Calendário de estudos","Compare os assuntos previstos com as sessões realmente registradas. O histórico real não muda quando o cronograma é reorganizado.");
- html+='<div class="calendar-toolbar"><div><button id="calPrev">‹</button> <button id="calNext" '+(y===2027&&m>=1?'disabled':'')+'>›</button> <button id="calToday">Hoje</button></div><h2>'+calendarCursor.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})+'</h2><div><button data-cal-mode="month">Mês</button> <button data-cal-mode="week">Semana</button></div></div><div class="calendar-legend"><span>🟨 Planejado</span><span>🟩 Estudado</span></div><p class="small-note">Este calendário acompanha a preparação para a prova do IFG até 14/02/2027. A prova está marcada no próprio dia; não há novos plantões ou blocos de estudo programados depois dessa data.</p>';
+ html+='<div class="calendar-toolbar"><div><button id="calPrev">‹</button> <button id="calNext" '+(y===2027&&m>=1?'disabled':'')+'>›</button> <button id="calToday">Hoje</button></div><h2>'+calendarCursor.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})+'</h2><div><button data-cal-mode="month">Mês</button> <button data-cal-mode="week">Semana</button></div></div><div class="calendar-legend"><span>🟨 Planejado</span><span>🟩 Estudado</span></div><p class="small-note">Este calendário mostra os assuntos previstos e as sessões de estudo registradas para a preparação do IFG até 14/02/2027.</p>';
  if(calendarMode==="month"){
   const cells=[],gridStart=new Date(y,m,1-offset),totalDays=new Date(y,m+1,0).getDate(),cellCount=Math.ceil((offset+totalDays)/7)*7;for(let i=0;i<cellCount;i++){const d=new Date(gridStart);d.setDate(gridStart.getDate()+i);cells.push(d);}
   html+='<div class="calendar-grid">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(x=>'<div class="calendar-weekday">'+x+'</div>').join("")+cells.map(d=>calendarDay(d,m)).join("")+'</div>';
